@@ -1,137 +1,67 @@
 # project-docs-generator
 
-Universal skill for generating comprehensive project documentation using the **Diátaxis framework** (Tutorials + How-to Guides + Reference + Explanation).
+A skill that audits a project's documentation, then generates or updates a complete docs set and proves that the set is consistent. Framework: **Diátaxis** (Tutorials + How-to + Reference + Explanation).
 
-Works for **any project type** — with or without source code, with or without existing docs.
+It works for any project type, with or without source code, with or without existing docs. It is written so that any coding model, including a small one, can follow it.
 
----
+## What it does
 
-## What It Does
+1. **Audit.** Reads the project, builds an evidence-based profile, scores a catalog of 41 doc files, checks which docs already exist and whether they are up to date, and prints one report table.
+2. **Gate.** Stops and asks before it writes anything. A fast path skips the stop only in safe cases (see below).
+3. **Generate.** Writes the approved docs in dependency order, one file at a time. Each file is self-contained, has exactly one Diátaxis type, and includes pseudocode for its key algorithms.
+4. **Verify.** Runs seven consistency checks (a script, or a checklist by hand) and prints a final report.
 
-Analyzes a project and generates **38 markdown files** covering:
+## How to use it
 
-- Foundation (index, glossary, identity model)
-- Core specs (architecture, state machines, data contracts)
-- API layer (spec, model registry, compatibility)
-- Lifecycle management (accounts, sessions, tasks, requests)
-- Workflow (tool calling, streaming)
-- Infrastructure (resources, database, errors)
-- Operations (security, privacy, observability)
-- Implementation (testing, roadmap, checklists)
-- Introduction (README, dev guide, agent rules)
+Say what you want in plain words:
 
-Every file follows Diátaxis quadrant purity — no mixing tutorials with references, no mixing explanations with how-tos.
+| You say | What happens |
+|---|---|
+| "Audit my docs" | Audit only. You get the report and no file is written. |
+| "Document this project" | Audit, then the question, then generation after your answer. |
+| "Document this project, api-only preset" | The `api-only` preset limits the catalog. |
+| "Generate all docs" | Fast path when it is safe; otherwise the question. |
+| "Continue the docs" | Resumes from `docs/_PLAN.md`. |
 
----
-
-## Installation
-
-### Claude Code
-
-```bash
-# Copy to your skills directory
-cp -r .claude/skills/project-docs-generator ~/.claude/skills/
-
-# Or use the plugin system
-/plugin marketplace add anthropics/skills
-```
-
-### OpenCode
-
-```bash
-# Copy to OpenCode skills directory
-cp -r .claude/skills/project-docs-generator .opencode/skills/
-```
-
-### Any Agent
-
-Copy the `SKILL.md` file to your agent's skills directory, or paste its contents into your system prompt.
-
----
-
-## Usage
-
-### Basic
-
-```
-"Document this project"
-"Generate documentation for this repo"
-"Create project specs"
-```
-
-### With Preset
-
-```
-"Document this project using api-only preset"
-"Generate core-only documentation"
-"Create lifecycle documentation"
-```
-
-### With Custom File List
-
-```
-"Document this project, only generate API_SPEC.md, ARCHITECTURE.md, and README.md"
-```
-
----
+The **fast path** skips the approval stop only when all three are true: you named a preset or said "generate all"; every action creates a new file (nothing is updated or replaced); and nothing in the project profile is UNKNOWN.
 
 ## Presets
 
-| Preset | Files Generated | Use When |
-|--------|----------------|----------|
-| `full` | All 38 files | Default — complete documentation |
-| `api-only` | 9 files | Only need API layer docs |
-| `core-only` | 11 files | Only need foundation + architecture |
-| `lifecycle` | 10 files | Only need state/lifecycle docs |
-| `custom` | User-specified | Pick exactly what you need |
+`full` (default), `api-only`, `core-only`, `lifecycle`, `custom`. A preset limits which catalog files are eligible; each file still needs evidence. Details: `references/modes.md`.
 
----
+## Files
 
-## How It Works
-
-1. **Project Analysis** — reads repo structure, config files, source code, existing docs
-2. **Inference** — determines project type, architecture, entities, tech stack
-3. **File Adaptation** — renames template files to match project domain
-4. **Generation** — produces files in dependency order (batches for parallelism)
-5. **Consistency Scan** — verifies terminology, cross-references, no contradictions
-6. **Reporting** — summary of what was generated and any issues found
-
----
-
-## Required Skills (Optional)
-
-This skill works standalone, but these optional skills improve results:
-
-| Skill | Source | Install |
-|-------|--------|---------|
-| `documentation-writer` | anthropics/skills | `npx skills add anthropics/skills/documentation-writer` |
-| `find-skills` | vercel-labs/skills | `npx skills add vercel-labs/skills/find-skills` |
-
----
-
-## Skill Hubs
-
-- [skills.sh](https://skills.sh) — Agent Skills Directory
-- [anthropics/skills](https://github.com/anthropics/skills) — Anthropic official skills (177K+ stars)
-- [vercel-labs/skills](https://github.com/vercel-labs/skills) — Vercel skills collection
-
----
-
-## File Structure
-
-```
-.claude/skills/project-docs-generator/
-├── SKILL.md      # The master prompt (636 lines)
-└── README.md     # This file
+```text
+project-docs-generator/
+├── SKILL.md                     workflow, safety rules, the approval gate
+├── README.md                    this file
+├── references/
+│   ├── audit-procedure.md       reading order, project profile, scoring, report format
+│   ├── catalog.md               the 41 docs: type, order, trigger, ownership
+│   ├── modes.md                 presets, fast path, interview, plan file, aliases
+│   ├── file-specs.md            required content for each doc
+│   ├── diataxis.md              the four types, purity tests, skeletons
+│   ├── writing-standards.md     evidence tags, copy markers, pseudocode
+│   └── verification.md          self-check, consistency scan, final report
+└── scripts/
+    ├── check_docs.py            the consistency scan
+    └── build_all_in_one.py      builds the single-file edition
 ```
 
----
+## Install
 
-## Compatibility
+- **Agents that load skill folders:** copy the `project-docs-generator/` folder into the agent's skills directory (for Claude Code: `.claude/skills/` in a project, or `~/.claude/skills/` for all projects).
+- **Agents and models without skill support:** put `project-docs-generator.ALL-IN-ONE.md` into the agent's instructions or rules file, or make it read that file at the start of a run.
 
-Works with:
-- Claude Code
-- OpenCode
-- Cursor
-- Windsurf
-- Any agent that supports SKILL.md format
+Nothing in this skill installs or downloads anything.
+
+## Scripts
+
+Both scripts need Python 3.8 or newer and no other packages.
+
+```text
+python scripts/check_docs.py --docs docs --plan docs/_PLAN.md
+python scripts/build_all_in_one.py
+```
+
+`check_docs.py` exits 0 for PASS and 1 for FAIL. Run `build_all_in_one.py` after you edit `SKILL.md` or anything in `references/`, so the single-file edition never drifts.
