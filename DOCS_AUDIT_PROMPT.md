@@ -2,12 +2,14 @@
 
 You will audit this repository's documentation. Only after the user confirms, you will create or update a docs set.
 
+**Documentation framework: Diátaxis — Tutorials + How-to + Reference + Explanation.** Every doc you audit or write has exactly one of these four types. The definitions are in Section 2.1.
+
 **TL;DR — the five rules that matter most**
 1. PHASE A = audit. READ-ONLY. Fill the project profile, score all 33 catalog files, check what exists, print the report.
 2. The report ends with a question. STOP there.
 3. PHASE B = write files. It starts only after the user answers that question (see GATE).
 4. Never invent facts about the repo. Unknown = `UNKNOWN`. If code and docs disagree, trust the code.
-5. In Phase B: one file per step, one Diátaxis type per file, self-check every file.
+5. In Phase B: one file per step, one Diátaxis type per file (Tutorial, How-to, Reference, or Explanation), self-check every file.
 
 ---
 
@@ -27,7 +29,7 @@ You will audit this repository's documentation. Only after the user confirms, yo
 ## 1. CATALOG — the 33 candidate files (fixed list: do not add, remove, or rename)
 
 How to read the table:
-- Type = Diátaxis type (Tutorial, How-to, Reference, Explanation). This catalog has no Tutorial; see Step 3.
+- Type = Diátaxis type: Tutorial, How-to, Reference, or Explanation (definitions in Section 2.1). This catalog has no Tutorial file; Tutorials come from extras (Step 3).
 - "Recommended when" uses the profile keys from Step 1c. `= yes/planned` means the key is `yes` or `planned`. "Always" means Recommended for every repo.
 - The trigger is a default. Override it only if you can cite evidence.
 
@@ -77,8 +79,24 @@ How to read the table:
 | Scope | Extensible architecture | Document what exists and the places where it can grow (extension points). Do not document features without repo evidence unless tagged [PLANNED] or [PROPOSED]. |
 | Code Examples | Yes, pseudocode | Show every key algorithm as pseudocode in the fixed style (B3). |
 | Tech Stack | Suggest a recommended stack | Keep the body of each spec technology-neutral. Add a "Suggested stack (non-binding)" section as described in B1 rule 6. |
-| Framework | Diátaxis | Each file has exactly one type: Tutorial, How-to, Reference, or Explanation. Do not mix types inside one file (B2). |
+| Framework | Diátaxis (Tutorials + How-to + Reference + Explanation) | Each file has exactly one of the four types. Do not mix types inside one file (Section 2.1, B2). |
 | Skills | Use if available | Optional and never blocking (Section 0, rule 8). |
+
+### 2.1 The Diátaxis framework (four types)
+
+Diátaxis sorts docs by what the reader needs at that moment. A reader who is learning, a reader who is doing a task, a reader who is looking something up, and a reader who wants to understand are four different readers. One doc that tries to serve all four serves none. So every file gets ONE type, and the type decides how it is written.
+
+| Type | The reader's need | Write it as | Never put in it |
+|---|---|---|---|
+| Tutorial | "Teach me by doing" | One guaranteed path. Numbered steps. Show the expected output after each step. | Options, theory, alternatives |
+| How-to | "Help me do X" | Title = the goal. Prerequisites, numbered steps, a verify step, troubleshooting. | Why-explanations, complete field tables |
+| Reference | "Tell me exactly what X is" | Neutral, complete, consistent tables. Exact names, types, values. | Opinions, step-by-step guides |
+| Explanation | "Help me understand why" | Prose, diagrams, trade-offs, alternatives considered. | Step-by-step instructions, exhaustive field lists |
+
+How to use it here:
+- Catalog files already have a Type (Section 1). For an extra file (Step 3), pick the type from this table.
+- Use the type as a label in each file's header line and as a coverage check in the report. Keep the flat file layout; do not create one folder per type unless the repo already does.
+- "Self-contained" (Section 2 settings) does not mean "contains all four types". It means the file defines every term it uses.
 
 ---
 
@@ -284,7 +302,7 @@ Type is one of Tutorial, How-to, Reference, Explanation. Status is one of Implem
    - Define inside the file every term, enum value, field, state, and transition it uses.
    - If another file owns a concept, copy the minimal definition here and add `(canonical: OTHER.md)`. Use the same name and spelling as OTHER.md. Never write "see OTHER.md" instead of content. A "See also" list at the end is allowed.
    - Examples are complete: realistic values, no `...`, no "etc.". Use a placeholder only for secrets.
-3. **One type per file (Diátaxis).** Use the type from the catalog and the skeleton for that type (B2). Do not add sections that belong to another type. Self-contained means "define what you use", not "include all four types".
+3. **One type per file (Diátaxis).** Use the type from the catalog, the rules for that type (Section 2.1), and the skeleton for that type (B2). Do not add sections that belong to another type. Self-contained means "define what you use", not "include all four types".
 4. **Extensible architecture.** In every file about a pluggable part (adapters, models, tools, storage, scheduler policies, handlers), include "Extension points":
    - (a) what can be added,
    - (b) the interface to implement (signature),
@@ -298,14 +316,9 @@ Type is one of Tutorial, How-to, Reference, Explanation. Status is one of Implem
    - For each missing capability: `<need>: <primary option> — <one-line reason>; alternative: <option>`, tagged [PROPOSED].
    - Never contradict the detected stack. Do not pin versions unless a manifest already does.
 
-### B2. Diátaxis types and file skeletons
+### B2. File skeletons (one per Diátaxis type)
 
-| Type | The reader's need | Write it as | Never put in it |
-|---|---|---|---|
-| Tutorial | "Teach me by doing" | One guaranteed path. Numbered steps. Show the expected output after each step. | Options, theory, alternatives |
-| How-to | "Help me do X" | Title = the goal. Prerequisites, numbered steps, a verify step, troubleshooting. | Why-explanations, complete field tables |
-| Reference | "Tell me exactly what X is" | Neutral, complete, consistent tables. Exact names, types, values. | Opinions, step-by-step guides |
-| Explanation | "Help me understand why" | Prose, diagrams, trade-offs, alternatives considered. | Step-by-step instructions, exhaustive field lists |
+The four types and their rules are in Section 2.1. Use the skeleton that matches the file's type.
 
 **Reference skeleton** (most files):
 
@@ -414,7 +427,7 @@ Why this order: earlier files define the terms that later files copy inline. Use
 6. Pseudocode is present for every algorithm from B3 that this file covers.
 7. Every fact is verified in the repo or carries [PLANNED], [PROPOSED], or [UNKNOWN].
 8. No "see X.md" is used in place of content.
-9. No content from another Diátaxis type (compare with the "Never put in it" column).
+9. No content from another Diátaxis type (compare with the "Never put in it" column in Section 2.1).
 10. Extension points are present (or `none`); the suggested stack is present only where B1 rule 6 says.
 
 Then print one status line:
