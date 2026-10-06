@@ -41,6 +41,8 @@ Red flags:
 
 Use these exact heading names. The check script looks for them. Numbers in headings are optional. Copy a skeleton and fill it in; do not add guidance text to the headings.
 
+Not every file uses its type's default skeleton as-is. Three Explanation files, and README, use a variant — see below. When this file and `file-specs.md` disagree on which headings a specific file needs, this file wins.
+
 **Reference skeleton** (all Reference files):
 
 ```text
@@ -68,11 +70,11 @@ What goes in each section:
 - **Examples:** at least one complete example with realistic values.
 - **Forbidden:** constraints stated as facts (`writing-standards.md` section 4), or `n/a`.
 - **Extension points:** items (a) to (e) of `writing-standards.md` section 8, or `Extension points: none`.
-- **Suggested stack (non-binding):** only where a technology choice matters (storage, queue, browser runtime, streaming transport, API framework, dashboard). Otherwise delete this heading.
+- **Suggested stack (non-binding):** only for the exact files named in `writing-standards.md` section 9. Every other Reference file deletes this heading.
 - **Open items:** the `[UNKNOWN: ...]` list, or `none`.
 - **See also:** optional list of related files. It never replaces content.
 
-**Explanation skeleton** (PROJECT_SPEC, ARCHITECTURE, DECISIONS, ROADMAP, CONTEXT, README):
+**Explanation skeleton** (the common core; ROADMAP.md and CONTEXT.md use exactly this, with no additions):
 
 ```text
 # <Title>
@@ -81,15 +83,42 @@ What goes in each section:
 ## 1. Purpose and scope
 ## 2. Definitions used in this file
 ## 3. The explanation
+## 4. Open items
+```
+
+- **The explanation:** context, then design, then why. Include at least one diagram in text or Mermaid when it helps.
+- For ROADMAP.md, "the explanation" is its phases, milestones, and what is out of scope for now.
+- For CONTEXT.md, "the explanation" is the digest itself: identity, one diagram, key behaviors, reading order. CONTEXT adds no new facts, so it carries no "Alternatives considered" or "Worked example" — there is nothing of its own to argue for.
+
+**PROJECT_SPEC.md, ARCHITECTURE.md, and DECISIONS.md add two sections** after "The explanation" and before "Open items", because these three genuinely compare choices and benefit from a concrete case:
+
+```text
 ## 4. Alternatives considered
 ## 5. Worked example
 ## 6. Open items
 ```
 
-- **The explanation:** context, then design, then why. Include at least one diagram in text or Mermaid.
-- **Alternatives considered:** what else was possible and why it was not chosen.
+- **Alternatives considered:** what else was possible and why it was not chosen. For DECISIONS.md this is the ADR itself: one record per decision, each with its own alternatives.
 - **Worked example:** one concrete case followed through the design.
-- ARCHITECTURE.md only: add `## Extension points` and `## Suggested stack (non-binding)` before `## Open items`.
+- **ARCHITECTURE.md only:** also add `## Extension points` and `## Suggested stack (non-binding)` before `## Open items`.
+
+**README.md has its own skeleton**, not the generic Explanation one. README is still typed Explanation (it says what the project is and why), but a reader opens it to orient, not to read rationale, and it must read like a normal README:
+
+```text
+# <Title>
+> Type: Explanation · Status: Implemented · Verified against: <short git hash or no-git>
+
+## Overview
+## Features
+## Quick start
+## Documentation
+## Open items
+```
+
+- **Overview:** what the project is and why it exists, in a few sentences.
+- **Features:** a short bullet list of what it does.
+- **Quick start:** at most 5 lines, pointing to GETTING_STARTED.md (or DEVELOPMENT.md when there is no tutorial). Full steps live there, not here.
+- **Documentation:** links to 00_DOCS_INDEX.md and any doc a new reader should see first.
 
 **How-to skeleton** (TESTING, IMPLEMENTATION_GUIDE, ARCHITECTURE_CHECKLIST, DEVELOPMENT, AGENTS, DEPLOYMENT, HOWTO_ADD_*):
 

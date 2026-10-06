@@ -8,17 +8,21 @@ Usage:
                          [--catalog PATH/TO/references/catalog.md]
                          [--expect FILE.md ...] [--strict] [--json]
 
-What it checks (the seven checks of references/verification.md):
+What it checks (the ten checks of references/verification.md):
     1 completeness   every file in the plan (or --expect) exists and has content
     2 terminology    words in the GLOSSARY "Avoid" column are not used
     3 xrefs          every doc file that a doc mentions exists
     4 copies         every copy block matches its owner block
-    5 header, sections, purity   Diataxis type, skeleton headings, mixed-type hints
+    5 header, sections, purity   Diátaxis type, skeleton headings, mixed-type hints
     6 duplicates     no block id is owned by two files
     7 naming, placeholders, fences, index   hygiene
+    8 secrets        no real credential, token, key, or password anywhere in the file
+    9 citations      every cited project path actually exists, unless tagged
+    10 approval      the plan file records the user's approval reply
 
 Exit code: 0 = PASS (no errors), 1 = FAIL (at least one error), 2 = bad usage.
-Warnings are hints and never fail the run, unless --strict is given.
+Secrets are always errors. Unverified citations and a missing approval record are
+warnings and never fail the run on their own, unless --strict is given.
 """
 
 import argparse
@@ -39,11 +43,51 @@ REQUIRED_SECTIONS = {
     "Reference": ["purpose and scope", "definitions used in this file", "specification",
                   "algorithms", "examples", "forbidden", "extension points", "open items"],
     "Explanation": ["purpose and scope", "definitions used in this file", "the explanation",
-                    "alternatives considered", "worked example", "open items"],
+                    "open items"],
     "How-to": ["goal and when to use this", "prerequisites", "steps",
                "verify it worked", "troubleshooting"],
     "Tutorial": ["what you will see", "before you start", "steps", "what you achieved"],
 }
+
+# Some files use a variant of their type's default skeleton instead of the plain one above.
+# Keyed by catalog name (the alias target, if any). Keep in sync with references/diataxis.md
+# section 4: README has its own skeleton; PROJECT_SPEC/ARCHITECTURE/DECISIONS add two sections
+# (ARCHITECTURE adds two more on top of that); ROADMAP and CONTEXT use the plain skeleton above,
+# same as any other Explanation file, so they need no entry here.
+VARIANT_SECTIONS = {
+    "README.md": ["overview", "features", "quick start", "documentation", "open items"],
+    "PROJECT_SPEC.md": ["purpose and scope", "definitions used in this file", "the explanation",
+                        "alternatives considered", "worked example", "open items"],
+    "DECISIONS.md": ["purpose and scope", "definitions used in this file", "the explanation",
+                      "alternatives considered", "worked example", "open items"],
+    "ARCHITECTURE.md": ["purpose and scope", "definitions used in this file", "the explanation",
+                        "alternatives considered", "worked example", "extension points",
+                        "suggested stack", "open items"],
+}
+
+# 8 secrets: patterns that look like a real credential. Keep narrow enough that a placeholder
+# such as <API_KEY> or a fake "YOUR_TOKEN_HERE" never matches.
+SECRET_LABELS = [
+    ("AWS access key ID", re.compile(r"\bAKIA[0-9A-Z]{16}\b")),
+    ("GitHub token", re.compile(r"\bgh[pousr]_[A-Za-z0-9]{36,}\b|\bgithub_pat_[A-Za-z0-9_]{20,}\b")),
+    ("Google API key", re.compile(r"\bAIza[0-9A-Za-z_\-]{35}\b")),
+    ("Slack token", re.compile(r"\bxox[baprs]-[A-Za-z0-9-]{10,}\b")),
+    ("private key block", re.compile(r"-----BEGIN (?:[A-Z]+ )?PRIVATE KEY-----")),
+]
+GENERIC_SECRET_RE = re.compile(
+    r"\b(api[_-]?key|secret[_-]?key|secret|access[_-]?key|token|password|passwd)\s*[=:]\s*"
+    r"[\"']?([^\s\"'<>]{16,})[\"']?", re.I)
+PLACEHOLDER_VALUE_RE = re.compile(
+    r"^(<.*>|\.{3,}|x{3,}|your[_\-]?|my[_\-]?|example[_\-]?|fake[_\-]?|dummy[_\-]?|test[_\-]?|"
+    r"sample[_\-]?|placeholder|replace[_\-]?me|changeme|\$\{.*\}|%\(.*\)s)", re.I)
+
+# 9 citations (grounding): a backtick-quoted path with a code or config extension.
+CODE_EXTS = {"py", "js", "jsx", "ts", "tsx", "mjs", "cjs", "go", "rs", "java", "kt", "kts", "rb",
+             "php", "c", "h", "cpp", "hpp", "cc", "cs", "swift", "m", "mm", "scala", "clj", "ex",
+             "exs", "erl", "lua", "sql", "json", "yaml", "yml", "toml", "ini", "cfg", "conf",
+             "env", "sh", "bash", "ps1", "proto", "graphql", "gradle", "xml"}
+CITATION_RE = re.compile(r"`([^`\n]{2,200})`")
+TAG_RE = re.compile(r"\[PLANNED\]|\[PROPOSED\]|\[UNKNOWN:")
 
 HEADER_RE = re.compile(
     r"^>\s*Type:\s*(?P<type>[A-Za-z-]+)\s*[·|•–—-]\s*"
@@ -207,6 +251,37 @@ def glossary_avoid(lines):
     return pairs
 
 
+def find_secrets(lines):
+    """Return [(line_number, message)] for text that looks like a real credential.
+
+    Scans every line, including inside code fences, because an example is exactly
+    where a copied-and-pasted real secret tends to hide."""
+    hits = []
+    for n, l in enumerate(lines, 1):
+        for label, pattern in SECRET_LABELS:
+            if pattern.search(l):
+                hits.append((n, "looks like a real %s" % label))
+        for m in GENERIC_SECRET_RE.finditer(l):
+            value = m.group(2)
+            if PLACEHOLDER_VALUE_RE.match(value):
+                continue
+            if len(value) < 24 and not (re.search(r"[A-Za-z]", value) and re.search(r"[0-9]", value)):
+                continue  # too short and not mixed enough to call it a real secret
+            hits.append((n, "looks like a real credential assigned to '%s'" % m.group(1)))
+    return hits
+
+
+def looks_like_path(text):
+    """True if a backtick-quoted span looks like a citable project path, not a stray code term."""
+    if re.search(r"[\s()<>{}|*\"']", text):
+        return False
+    if "/" in text:
+        return True
+    if "." in text:
+        return text.rsplit(".", 1)[-1].lower() in CODE_EXTS
+    return False
+
+
 def scan(args):
     issues, tags = [], {}
 
@@ -219,6 +294,16 @@ def scan(args):
     catalog = load_catalog(catalog_path) if catalog_path.is_file() else {}
     plan_path = Path(args.plan) if args.plan else docs_dir / "_PLAN.md"
     plan_rows, aliases = load_plan(plan_path) if plan_path.is_file() else ([], {})
+
+    # 10 approval - warning only, never fails the run on its own
+    if plan_path.is_file():
+        if not re.search(r"(?m)^Approved:\s*\S", "\n".join(read_lines(plan_path))):
+            add("warn", "approval", plan_path.name, 0,
+                "no 'Approved:' line in the plan file; the user's approval reply is not recorded")
+    else:
+        add("warn", "approval", "_PLAN.md", 0,
+            "no plan file found at %s; cannot confirm the user's approval was recorded" % plan_path)
+
     if not catalog:
         add("warn", "setup", "-", 0, "catalog not found at %s; document types cannot be checked against it"
             % catalog_path)
@@ -317,10 +402,11 @@ def scan(args):
             add("warn", "header", name, 1, "the first line should be a '# Title' heading")
 
         # 5 sections
-        if doc_type in REQUIRED_SECTIONS:
+        canonical = reverse_alias.get(name, name)
+        required = VARIANT_SECTIONS.get(canonical) or REQUIRED_SECTIONS.get(doc_type)
+        if required:
             headings = heading_texts(lines)
-            missing = [req for req in REQUIRED_SECTIONS[doc_type]
-                       if not any(req in text for _, text in headings)]
+            missing = [req for req in required if not any(req in text for _, text in headings)]
             if missing:
                 add("error", "sections", name, 0,
                     "missing %s skeleton headings: %s" % (doc_type, ", ".join(missing)))
@@ -358,6 +444,11 @@ def scan(args):
                 inside = not inside
             elif inside and l.strip() in ("...", "…"):
                 add("warn", "placeholders", name, n, "'...' inside a code block: examples must be complete")
+
+        # 8 secrets - always an error, scans the whole file including fenced examples
+        for n, message in find_secrets(lines):
+            add("error", "secrets", name, n, message)
+
         body = "\n".join(lines)
         counts = {"UNKNOWN": len(re.findall(r"\[UNKNOWN:", body)),
                   "PLANNED": body.count("[PLANNED]"), "PROPOSED": body.count("[PROPOSED]")}
@@ -385,6 +476,19 @@ def scan(args):
                 if not (path.parent / target).resolve().exists() and Path(target).name not in resolvable:
                     seen.add(target)
                     add("error", "xrefs", name, n, "broken link: %s does not exist" % target)
+
+        # 9 citations (grounding) - warning only, never fails the run on its own
+        seen_cites = set()
+        for n, l in visible:
+            if TAG_RE.search(l):
+                continue
+            for cited in CITATION_RE.findall(l):
+                if not looks_like_path(cited) or cited in seen_cites:
+                    continue
+                seen_cites.add(cited)
+                if not (root / cited).exists():
+                    add("warn", "citations", name, n,
+                        "cited path %s was not found under the project root" % cited)
 
         # 2 terminology
         if avoid_pairs and name != glossary_name:
@@ -453,6 +557,9 @@ def summarize(found, issues):
         "Quadrant violations": count("header", "sections", "purity"),
         "Duplicate definitions": count("duplicates"),
         "Hygiene issues": count("naming", "placeholders", "fences", "index"),
+        "Secrets found": count("secrets"),
+        "Unverified citations": count("citations"),
+        "Approval recorded": "no" if count("approval") else "yes",
     }
 
 

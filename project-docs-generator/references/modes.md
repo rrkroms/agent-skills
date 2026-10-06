@@ -1,6 +1,6 @@
 # Modes, presets, and the plan file
 
-Contents: 1 Presets · 2 Fast path · 3 No-source interview · 4 Plan file and resume · 5 Aliases · 6 Parallel writing
+Contents: 1 Presets · 2 Fast path · 3 No-source interview · 4 Plan file and resume · 5 Aliases · 6 Parallel writing · 7 Protecting existing files
 
 ## 1. Presets
 
@@ -9,10 +9,13 @@ A preset is a filter on the scored catalog. Files outside the preset get Relevan
 | Preset | Files (catalog names) |
 |---|---|
 | `full` (default) | Every catalog file is eligible. |
+| `minimal` | 00_DOCS_INDEX, README, STRUCTURE, DEVELOPMENT, GETTING_STARTED, AGENTS |
 | `api-only` | 00_DOCS_INDEX, GLOSSARY, IDENTITY_MODEL, API_SPEC, MODEL_REGISTRY, OPENAI_COMPATIBILITY, DATA_CONTRACTS, ERRORS_AND_RECOVERY, README |
 | `core-only` | 00_DOCS_INDEX, GLOSSARY, IDENTITY_MODEL, CONTEXT, PROJECT_SPEC, ARCHITECTURE, STATE_MACHINES, DATA_CONTRACTS, CAPABILITIES, DECISIONS, README |
 | `lifecycle` | 00_DOCS_INDEX, GLOSSARY, IDENTITY_MODEL, STATE_MACHINES, ACCOUNT_MANAGER, SESSION_MANAGER, TASK_LIFECYCLE, TASK_SCHEDULER, REQUEST_LIFECYCLE, README |
 | `custom` | The files the user lists, plus 00_DOCS_INDEX and README. If the user gave no list, ask once: "Which files do you want?" |
+
+`minimal` is for a small project where most of the 41 rows would score Not applicable: it skips straight to the 6 files almost every project needs, instead of making the agent (and the user) read 35 rows of "Not applicable" first. Use it when the project profile shows no entities, no API, no database, and no multi-component architecture, or when the user says "just the basics" or "minimal docs".
 
 If a project uses aliases, map the preset names to the aliases.
 
@@ -20,29 +23,35 @@ If a project uses aliases, map the preset names to the aliases.
 
 The fast path is a shortcut through the approval gate. Normally the skill stops after the report and asks. On the fast path it goes straight from the report to writing.
 
-It applies only when all three conditions are true:
+It applies only when all four are true:
 
 1. The user named a preset or said "generate all", "full", or "everything" in the request. That is the user's yes.
 2. Every action in the table is Create or Skip. Nothing is updated or replaced, so nothing that exists can be changed.
 3. No profile key is `UNKNOWN`, and no interview question is unanswered. The skill understood the project.
+4. The table has 15 or fewer Create rows, unless the user's request also said "no limit" (or named a number of their own, which then replaces 15).
 
-If even one condition is false, use the standard question. The fast path never applies in audit-only mode, in resume mode, or for a monorepo.
+Condition 4 exists because the fast path skips the one place the user would otherwise see how much is about to be written. A small job is safe to run unseen; a large one is not, even when it only creates new files. If condition 4 is the only one that fails, say so plainly: "N files would be created, which is over the 15-file fast-path limit, so I'm asking first" — then use the standard question instead of silently falling back.
 
-On the fast path, still print Blocks 1 to 5. In place of Block 6, print:
+If all four hold, still print Blocks 1 to 5 (the size line in Block 5 is exactly what lets the user sanity-check a fast-path run after the fact). In place of Block 6, print:
 
 ```text
-Fast path: <the three reasons>. Writing now.
+Fast path: <the reasons>. Writing now.
 ```
 
 Examples:
 
-- The docs folder is empty and the user says "generate all docs". The fast path applies.
-- The repo has an old README.md and the audit says Update. The fast path does not apply: the skill asks first.
-- The user says "document this project" with no preset. The fast path does not apply: the skill asks first.
+- The docs folder is empty, the project has 10 Recommended files, and the user says "generate all docs". The fast path applies.
+- The same project, but 20 Recommended files. Condition 4 fails: ask first, even though every action is Create.
+- The repo has an old README.md and the audit says Update. Condition 2 fails: ask first.
+- The user says "document this project" with no preset. Condition 1 fails: ask first.
+
+The fast path never applies in audit-only mode, in resume mode, or for a monorepo.
 
 ## 3. No-source interview
 
-Use it when `source_code` is `no`, or the user says the project is new. Ask all questions in one message, at most 8, with short choices where you can. An unanswered question becomes `UNKNOWN`.
+Use it when `source_code` is `no` and `docs_only` is also `no` (a genuinely new, empty project), or the user says the project is new. For a project that has only .md files, use the docs-only procedure in `audit-procedure.md` section 6 instead — it reuses the existing files as evidence rather than interviewing from zero.
+
+Ask all questions in one message, at most 8, with short choices where you can. An unanswered question becomes `UNKNOWN`.
 
 1. What does the project do, in one sentence?
 2. What type is it: library, CLI, web app, API, framework, game, infrastructure, AI system, or other?
@@ -57,7 +66,7 @@ Use the answers as evidence: `evidence: user: "<short quote>"`. Facts the user s
 
 ## 4. Plan file and resume
 
-The plan file is the only file written before generation starts (Step 5). Its default path is `docs/_PLAN.md`; use the project's existing docs folder if there is one. It lets a fresh session continue after the context resets, and it tells the check script which files to expect.
+The plan file is the only file written before generation starts (Step 5). Its default path is `docs/_PLAN.md`; use the project's existing docs folder if there is one, creating the folder if it does not exist yet. It lets a fresh session continue after the context resets, it tells the check script which files to expect, and it is where the user's approval gets written down so it is not just a line in a chat transcript that later gets lost.
 
 Format:
 
@@ -66,6 +75,7 @@ Format:
 > Progress checklist for the project-docs-generator skill. Safe to delete when finished.
 
 Mode: standard · Preset: full · Created: <date if you know it>
+Approved: <the user's exact reply at the gate, e.g. "do all Creates + Updates">
 
 ## Profile (frozen)
 <the profile lines from Step 1>
@@ -83,9 +93,10 @@ PROVIDER_ADAPTER_SPEC.md -> PLUGIN_INTERFACE_SPEC.md
 
 Rules:
 
+- The `Approved:` line is mandatory and is written before any catalog file. On the fast path, write `Approved: fast path (<the reasons from section 2>)` instead of a user quote, since there was no explicit reply to quote.
 - One row for every approved file, in catalog batch order, extras last. Status is `todo`, `done`, or `blocked`.
 - After each file is written and self-checked, change its status to `done`. If a file cannot be finished, set `blocked` and say why in the final report.
-- Resume: read the plan. Tell the user "Resuming: <n> done, <m> todo." Skip Steps 1 to 5 and continue at Step 6 with the first `todo` row, using the frozen profile. The user's earlier approval still holds for the rows in the plan.
+- Resume: read the plan. Tell the user "Resuming: <n> done, <m> todo." Skip Steps 1 to 5 and continue at Step 6 with the first `todo` row, using the frozen profile and the existing `Approved:` line. The user's earlier approval still holds for the rows in the plan.
 - Do not delete an old plan until the user approves a new one.
 
 ## 5. Aliases
@@ -107,3 +118,15 @@ Parallel writing is allowed only when the agent supports sub-agents and all of t
 - Each sub-agent gets only its file's catalog row, its entry in `file-specs.md`, and the frozen files.
 - The files written in parallel belong to the same batch.
 - The main agent runs the consistency scan (Step 7) after all sub-agents finish.
+
+## 7. Protecting existing files
+
+Before Update or Replace touches a file that already has content, protect it, because the previous version may be the only copy of hand-written work:
+
+- **If the project uses git:** the file should be tracked with no uncommitted changes of its own. If it is untracked or has uncommitted changes, say so and ask the user to commit or stash first, rather than writing over something that was never saved.
+- **If there is no git, or you cannot tell:** copy the existing file to `<file>.bak` (or `<file>.bak-2` and so on if that already exists) before writing, and mention the backup in the final report.
+
+**AGENTS.md and CLAUDE.md are special, wherever they appear in the project.** Both often carry rules the project's maintainers wrote by hand for AI agents to follow, so:
+
+- They are never Replaced, even when the existing-docs check found them "wrong purpose or stub" (`audit-procedure.md` section 4's action table already encodes this).
+- Update means append: add a new, clearly headed section for anything missing (per `file-specs.md`'s AGENTS.md entry), and never remove, reorder, or rewrite a line that was already there. If an existing line looks wrong given what you found in the project, say so in the final report and propose the fix as a question, rather than changing it yourself.

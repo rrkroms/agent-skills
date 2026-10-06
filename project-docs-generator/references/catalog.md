@@ -10,6 +10,7 @@ Contents: 1 How to read this table · 2 The catalog · 3 Extras
 - **Owns; does NOT own** names the single source of truth for a fact. The owner holds the original. Any other file that needs the fact holds a copy inside copy markers (`writing-standards.md` section 2). Names in this column are catalog names without `.md`.
 - Catalog names are fixed identifiers. A project may use another filename for a file (an alias, `modes.md` section 5). The report, the plan, and this catalog still use the catalog name.
 - The rows are sorted by batch. That order is also the row order of the report table.
+- **Batch 1 to 9 files live in the project's docs folder** (or the repo root for README.md and AGENTS.md); see `diataxis.md` section 6 for the layout rule.
 
 ## 2. The catalog
 
