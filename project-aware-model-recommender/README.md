@@ -59,6 +59,7 @@ render-opencode --provider ID --model-id ID --out REVIEW_FILE [--alias ALIAS]
 render-agent --agent {openclaude,claude-code} --provider ID --model-id ID --out REVIEW_FILE [--alias ALIAS]
 quota-check --provider ID --model-id ID --input-tokens N --output-tokens N
 benchmark ingest --file LOCAL_JSON [--out REPORT_FILE]
+benchmark score --file LOCAL_JSON [--out REPORT_FILE]
 cache-info
 ```
 
@@ -94,6 +95,10 @@ A provider API probe checks reachability and an exact harmless completion marker
 `harness info` selects a reviewed adapter pattern from `config/harness-adapters.json` using the harness ID and the **version supplied by the caller** (ask the running agent; the engine never executes shell commands or scrapes a website to detect it). Each entry lists official source links for human review. No adapter match means the version is unsupported — consult the official sources manually.
 
 **The host agent must not modify its own configuration.** The output is a recommendation for the user, who reviews, backs up and applies any change manually. The skill only produces review-only fragments.
+
+## Quality score (separate from fit_score)
+
+`benchmark score` computes a weighted quality score **only** from user-supplied, provenance-valid benchmark records. Weights are a configurable product policy in `config/quality-weights.json` (Coding 20%, Agentic/Tool Use 20%, Instruction Following 15%, Reasoning 10%, Long-Context 10%, Reliability 8%, Math 5%, Knowledge 5%, Vision 4%, Structured Output 3%). Categories with mixed harness/version/metric are excluded; unknown categories are reported, never invented. The result is a separate `quality_score` with `coverage_percent` — it is **not** merged into `fit_score` and does not prove free access or reliability.
 
 ## Security boundary
 

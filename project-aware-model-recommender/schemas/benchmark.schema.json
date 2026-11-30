@@ -19,6 +19,8 @@
   ],
   "properties": {
     "benchmark_id": {"type": "string"},
+    "category": {"enum": ["software-engineering-coding", "agentic-execution-tool-use", "instruction-following", "reasoning", "repository-long-context", "reliability-verification", "math", "knowledge", "vision-multimodal", "structured-output"]},
+    "score_scale": {"enum": ["percent-0-100", "fraction-0-1"]},
     "task_version": {"type": "string"},
     "model_id": {"type": "string"},
     "model_revision": {"type": "string"},

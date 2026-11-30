@@ -1050,5 +1050,86 @@ class HarnessAdapterTests(unittest.TestCase):
         self.assertIn("opencode-v2", output.getvalue())
 
 
+class QualityScoreTests(unittest.TestCase):
+    """Weighted quality score kept separate from fit_score; user-supplied data only."""
+
+    def _record(self, category, score, **overrides):
+        record = {
+            "benchmark_id": "swe-bench-verified",
+            "category": category,
+            "task_version": "2026-09",
+            "model_id": "vendor/coder",
+            "model_revision": "abc123",
+            "harness": "aider",
+            "harness_version": "0.1.0",
+            "score": score,
+            "metric": "resolved_percent",
+            "sample_count": 500,
+            "run_date": "2026-11-29",
+            "evidence_url": "https://example.org/result",
+            "origin": "third-party-published",
+        }
+        record.update(overrides)
+        return record
+
+    def test_policy_has_ten_categories_summing_to_one(self):
+        from recommender.quality import load_quality_policy
+        policy = load_quality_policy()
+        self.assertEqual(len(policy["weights"]), 10)
+        self.assertAlmostEqual(sum(policy["weights"].values()), 1.0)
+
+    def test_full_coverage_score(self):
+        from recommender.quality import load_quality_policy, score_quality
+        weights = load_quality_policy()["weights"]
+        records = [self._record(category, 80) for category in weights]
+        result = score_quality(records)
+        self.assertEqual(result["model_count"], 1)
+        row = result["results"][0]
+        self.assertAlmostEqual(row["quality_score"], 80.0)
+        self.assertEqual(row["coverage_percent"], 100.0)
+
+    def test_partial_coverage_is_renormalized_and_disclosed(self):
+        from recommender.quality import score_quality
+        records = [
+            self._record("software-engineering-coding", 90),
+            self._record("reasoning", 60),
+        ]
+        row = score_quality(records)["results"][0]
+        self.assertAlmostEqual(row["quality_score"], 80.0)
+        self.assertEqual(row["coverage_percent"], 30.0)
+        self.assertIn("agentic-execution-tool-use", row["missing_categories"])
+
+    def test_mixed_harness_is_excluded(self):
+        from recommender.quality import score_quality
+        records = [
+            self._record("software-engineering-coding", 90),
+            self._record("software-engineering-coding", 50, harness="other-harness"),
+        ]
+        result = score_quality(records)
+        self.assertTrue(any("Mixed harness" in warning for warning in result["warnings"]))
+        self.assertNotIn("software-engineering-coding", result["results"][0]["categories"])
+        self.assertEqual(result["results"][0]["coverage_percent"], 0.0)
+
+    def test_unsupported_category_is_skipped(self):
+        from recommender.quality import score_quality
+        result = score_quality([self._record("not-a-category", 90)])
+        self.assertEqual(result["model_count"], 0)
+        self.assertTrue(any("no supported quality category" in warning for warning in result["warnings"]))
+
+    def test_cli_score_reads_local_file(self):
+        from argparse import Namespace
+        from contextlib import redirect_stdout
+        from io import StringIO
+        import recommender.cli as cli
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "benchmarks.json"
+            payload = {"benchmarks": [self._record("software-engineering-coding", 90)]}
+            path.write_text(json.dumps(payload), encoding="utf-8")
+            with redirect_stdout(StringIO()) as output:
+                code = cli.command_quality_score(Namespace(file=str(path), out=None))
+        self.assertEqual(code, 0)
+        self.assertIn("quality_score", output.getvalue())
+
+
 if __name__ == "__main__":
     unittest.main()

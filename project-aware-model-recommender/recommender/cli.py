@@ -13,6 +13,7 @@ from .project import inspect_project
 from .benchmark import ingest_benchmarks
 from .adapters import render_agent_fragment
 from .harness import harness_recommendation
+from .quality import score_quality
 from .router import build_failover_plan
 from .telemetry import parse_context_snapshot, parse_host_usage_export
 from .providers import CACHE_DIR, load_catalog, probe_openai_route, render_opencode_fragment
@@ -237,6 +238,21 @@ def command_usage_import(args: argparse.Namespace) -> int:
     return 0 if result["event_count"] else 1
 
 
+def command_quality_score(args: argparse.Namespace) -> int:
+    path = Path(args.file).expanduser().resolve()
+    data = json.loads(path.read_text(encoding="utf-8"))
+    ingested = ingest_benchmarks(data)
+    quality = score_quality(ingested["records"])
+    report = {
+        "ingestion": {"accepted": ingested["record_count"], "rejected": ingested["rejected_count"]},
+        "quality": quality,
+    }
+    print(json.dumps(report, indent=2, ensure_ascii=False))
+    if args.out:
+        _write_json(Path(args.out).expanduser(), report)
+    return 0 if quality["model_count"] else 1
+
+
 def command_harness_info(args: argparse.Namespace) -> int:
     recommendation = harness_recommendation(args.harness, args.version)
     print(json.dumps(recommendation, indent=2, ensure_ascii=False))
@@ -425,6 +441,10 @@ def build_parser() -> argparse.ArgumentParser:
     ingest.add_argument("--file", required=True, help="Local JSON file supplied by the user; no network fetch is performed")
     ingest.add_argument("--out", help="Write the normalized report to this file")
     ingest.set_defaults(func=command_benchmark_ingest)
+    score = benchmark_sub.add_parser("score", help="Weighted quality score from user-supplied benchmark records")
+    score.add_argument("--file", required=True)
+    score.add_argument("--out")
+    score.set_defaults(func=command_quality_score)
 
     context = sub.add_parser("context-check", help="Check a supplied input/output token estimate against a model route")
     context.add_argument("--provider", required=True)

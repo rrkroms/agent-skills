@@ -28,3 +28,7 @@ Every imported or internally measured result must record:
 SWE-bench, Aider, BFCL and Terminal-Bench measure different capabilities. Do not compare their raw scores directly or rank models by copying leaderboard numbers without matching model versions and harnesses. Small sample sizes and preview model revisions must be labelled.
 
 V1 registers benchmark references but does not scrape score tables. Until a parser and provenance validator exists, missing benchmark data stays missing.
+
+## Quality weighting
+
+`config/quality-weights.json` holds a **product policy** for a separate quality score, computed by `recommender/quality.py` from provenance-valid user-supplied records. It is not measured fact, is never merged into the evidence/compatibility `fit_score`, and never substitutes for provider-route reliability or account-entitlement evidence. Records with different harnesses, versions or metrics are not combined.
