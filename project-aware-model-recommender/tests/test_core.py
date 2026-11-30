@@ -1,0 +1,407 @@
+from __future__ import annotations
+
+import json
+import os
+import tempfile
+import unittest
+from pathlib import Path
+from unittest.mock import patch
+
+from recommender.normalize import merge_route_evidence, parse_f24, parse_freeinference, parse_llmsfree, parse_modelsdev, parse_openrouter
+from recommender.security import FetchResult
+from recommender.project import inspect_project
+from recommender.ranking import rank_routes
+from recommender.security import SafeFetcher, SecurityError
+from recommender.sources import collect_sources, load_sources
+
+
+class SecurityTests(unittest.TestCase):
+    def test_rejects_http(self):
+        with self.assertRaises(SecurityError):
+            SafeFetcher._validate_url("http://www.freeinference.dev/data.json", frozenset({"www.freeinference.dev"}))
+
+    def test_rejects_unlisted_host(self):
+        with self.assertRaises(SecurityError):
+            SafeFetcher._validate_url("https://attacker.invalid/data.json", frozenset({"www.freeinference.dev"}))
+
+    @patch("recommender.security.socket.getaddrinfo")
+    def test_rejects_private_dns_answer(self, mocked_dns):
+        mocked_dns.return_value = [(None, None, None, None, ("127.0.0.1", 443))]
+        with self.assertRaises(SecurityError):
+            SafeFetcher._validate_url("https://www.freeinference.dev/data.json", frozenset({"www.freeinference.dev"}))
+
+    def test_all_machine_sources_are_fixed_https_hosts(self):
+        from urllib.parse import urlsplit
+        from recommender.security import TRUSTED_SOURCE_HOSTS
+        for source in load_sources():
+            if source["kind"] != "machine_catalogue":
+                continue
+            parsed = urlsplit(source["url"])
+            self.assertEqual(parsed.scheme, "https")
+            self.assertIn(parsed.hostname, TRUSTED_SOURCE_HOSTS)
+
+
+class NormalizationTests(unittest.TestCase):
+    def test_freeinference_preserves_evidence_not_free_entitlement(self):
+        source = {"id": "freeinference", "name": "FreeInference", "url": "https://www.freeinference.dev/data/providers.json"}
+        data = {
+            "providers": [{
+                "name": "Provider A", "free_type": "Rate-limited free", "verified_method": "live-probe",
+                "models": [{"name": "Coder X", "context": "128K", "rpm": "10", "verified": "2026-11-29"}]
+            }]
+        }
+        rows = parse_freeinference(data, source)
+        self.assertEqual(len(rows), 1)
+        self.assertEqual(rows[0]["context_tokens"], 128000)
+        self.assertEqual(rows[0]["free_evidence_level"], "third-party-live-probe-claim")
+        self.assertIsNone(rows[0]["no_card_required"])
+
+
+    def test_llmsfree_requires_verified_provider_and_active_free_offer(self):
+        source = {"id": "llms-free", "name": "LLMs.free", "url": "https://llms.free/data.json"}
+        data = {
+            "providers": [
+                {"slug": "verified-provider", "name": "Verified Provider", "status": "verified", "freeType": "free-tier", "noCardRequired": True, "openaiCompatible": True, "limits": {"rpm": 20}, "verification": {"date": "2026-11-28"}},
+                {"slug": "trial-provider", "name": "Trial Provider", "status": "verified", "freeType": "trial-credits", "noCardRequired": False, "openaiCompatible": True, "limits": {"rpm": 5}},
+            ],
+            "models": [
+                {"slug": "coder", "name": "Coder", "contextLength": 65536, "capabilities": ["tools"]},
+                {"slug": "coder-trial", "name": "Coder Trial", "contextLength": 32768, "capabilities": []},
+            ],
+            "offers": [
+                {"providerSlug": "verified-provider", "modelSlug": "coder", "apiModelId": "vendor/coder", "status": "active", "rpm": 12, "verification": {"date": "2026-11-29"}},
+                {"providerSlug": "trial-provider", "modelSlug": "coder-trial", "apiModelId": "vendor/coder-trial", "status": "active"},
+                {"providerSlug": "verified-provider", "modelSlug": "coder", "apiModelId": "vendor/coder-old", "status": "ended"},
+            ],
+        }
+        rows = parse_llmsfree(data, source)
+        active = next(row for row in rows if row["model_id"] == "vendor/coder")
+        trial = next(row for row in rows if row["model_id"] == "vendor/coder-trial")
+        ended = next(row for row in rows if row["model_id"] == "vendor/coder-old")
+        self.assertEqual(active["free_evidence_level"], "third-party-verified-claim")
+        self.assertEqual(active["provider_status"], "verified")
+        self.assertEqual(active["route_status"], "active")
+        self.assertEqual(active["rpm"], 12)
+        self.assertEqual(active["context_scope"], "canonical-model-metadata")
+        self.assertEqual(trial["free_classification"], "trial-credits")
+        self.assertEqual(ended["free_classification"], "retired")
+
+    def test_live_probe_claim_without_free_terms_is_not_strictly_free(self):
+        source = {"id": "freeinference", "name": "FreeInference", "url": "https://www.freeinference.dev/data/providers.json"}
+        data = {"providers": [{"name": "Provider A", "free_type": "rate-limited free", "verified_method": "live-probe", "models": [{"name": "Coder", "context": "32K"}]}]}
+        route = parse_freeinference(data, source)[0]
+        ranked = rank_routes([route], {"approx_tokens_from_bytes": 1000}, agent="opencode", free_evidence="strict")
+        self.assertEqual(ranked, [])
+        claims = rank_routes([route], {"approx_tokens_from_bytes": 1000}, agent="opencode", free_evidence="claims", require_tools=False, require_protocol=False)
+        self.assertEqual(len(claims), 1)
+
+    def test_llmsfree_parses_tpd_and_monthly_request_notes(self):
+        source = {"id": "llms-free", "name": "LLMs.free", "url": "https://llms.free/data.json"}
+        data = {
+            "providers": [{"slug": "p", "name": "Provider", "status": "verified", "freeType": "free-tier", "noCardRequired": True,
+                           "openaiCompatible": True, "verification": {"date": "2026-11-29"},
+                           "limits": {"unitNote": "200K TPD; 1,000 API calls / month"}}],
+            "models": [{"slug": "m", "name": "Model", "contextLength": 32768}],
+            "offers": [{"providerSlug": "p", "modelSlug": "m", "apiModelId": "p/model", "status": "active",
+                        "verification": {"date": "2026-11-29"}}],
+        }
+        route = parse_llmsfree(data, source)[0]
+        self.assertEqual(route["tpd"], 200000)
+        self.assertEqual(route["monthly_requests"], 1000)
+
+    def test_fresh_llmsfree_evidence_can_support_route_when_f24_claim_is_stale(self):
+        from datetime import datetime, timedelta, timezone
+        llms_source = {"id": "llms-free", "name": "LLMs.free", "url": "https://llms.free/data.json"}
+        f24_source = {"id": "f24-sales", "name": "F24 SALES", "url": "https://www.f24-sales.com/v1/models"}
+        stale = (datetime.now(timezone.utc) - timedelta(days=2)).isoformat()
+        f24 = parse_f24({"data": [{
+            "id": "nvidia/example-model", "provider": "nvidia", "base_url": "https://integrate.api.nvidia.com/v1",
+            "free": True, "status": "available", "last_tested": stale,
+        }]}, f24_source)
+        llms = parse_llmsfree({
+            "providers": [{"slug": "nvidia", "name": "NVIDIA", "status": "verified", "freeType": "free-tier", "noCardRequired": True,
+                            "openaiCompatible": True, "verification": {"date": datetime.now(timezone.utc).date().isoformat()}}],
+            "models": [{"slug": "m", "name": "Example Model", "contextLength": 32768, "capabilities": ["tools"]}],
+            "offers": [{"providerSlug": "nvidia", "modelSlug": "m", "apiModelId": "nvidia/example-model", "status": "active",
+                        "verification": {"date": datetime.now(timezone.utc).date().isoformat()}}],
+        }, llms_source)
+        merged = merge_route_evidence([*f24, *llms])
+        ranked = rank_routes(merged, {"approx_tokens_from_bytes": 1000}, agent="opencode", require_tools=False)
+        self.assertEqual(len(ranked), 1)
+        self.assertTrue(any(x["source_id"] == "llms-free" for x in ranked[0]["evidence_sources"]))
+
+    def test_f24_route_evidence_expires_after_36_hours(self):
+        from datetime import datetime, timedelta, timezone
+        old = (datetime.now(timezone.utc) - timedelta(days=2)).isoformat()
+        route = {
+            "provider_name": "NVIDIA", "provider_key": "nvidia", "model_name": "Coder", "model_id": "nvidia/coder",
+            "api_protocol": "openai-chat-completions", "free_evidence_level": "third-party-live-unfunded-test-claim",
+            "free_classification": "source-tested-free-route", "route_status": "active", "candidate_base_url": "https://untrusted.example/v1",
+            "source_claimed_verified_at": old, "free_evidence_source_id": "f24-sales", "tool_call": True,
+            "tool_call_scope": "provider-model-metadata", "context_tokens": 32768, "context_scope": "provider-model-metadata",
+            "no_card_required": True, "warnings": [],
+        }
+        self.assertEqual(rank_routes([route], {"approx_tokens_from_bytes": 1000}, agent="opencode"), [])
+
+    def test_strict_llmsfree_claim_requires_exact_active_offer(self):
+        route = {
+            "provider_name": "Provider A", "provider_key": "provider-a", "model_name": "Coder", "model_id": "vendor/coder",
+            "api_protocol": "openai-chat-completions", "free_evidence_level": "third-party-verified-claim",
+            "free_classification": "ongoing-free", "provider_status": "verified", "route_status": "active",
+            "tool_call": True, "tool_call_scope": "provider-model-metadata", "context_tokens": 65536,
+            "context_scope": "provider-model-metadata", "no_card_required": True, "source_claimed_verified_at": "2026-11-29", "source_checked_at": "now", "warnings": [],
+        }
+        self.assertEqual(len(rank_routes([route], {"approx_tokens_from_bytes": 1000}, agent="opencode", free_evidence="strict")), 1)
+        route["route_status"] = "ended"
+        self.assertEqual(rank_routes([route], {"approx_tokens_from_bytes": 1000}, agent="opencode", free_evidence="strict"), [])
+
+    def test_merge_preserves_free_offer_status_from_llmsfree(self):
+        llms_source = {"id": "llms-free", "name": "LLMs.free", "url": "https://llms.free/data.json"}
+        route = parse_llmsfree({
+            "providers": [{"slug": "openrouter", "name": "OpenRouter", "status": "verified", "freeType": "free-models", "noCardRequired": True, "openaiCompatible": True}],
+            "models": [{"slug": "m", "name": "Model", "contextLength": 10000, "capabilities": ["tools"]}],
+            "offers": [{"providerSlug": "openrouter", "modelSlug": "m", "apiModelId": "org/m:free", "status": "active"}],
+        }, llms_source)[0]
+        metadata_source = {"id": "models-dev", "name": "Models.dev", "url": "https://models.dev/api.json?type=all"}
+        metadata = {
+            "openrouter": {"name": "OpenRouter", "models": {"org/m:free": {"name": "Model", "limit": {"context": 12000}, "tool_call": True, "api": "openai"}}}
+        }
+        rows = merge_route_evidence([route, *parse_modelsdev(metadata, metadata_source)])
+        self.assertEqual(len(rows), 1)
+        self.assertEqual(rows[0]["provider_status"], "verified")
+        self.assertEqual(rows[0]["route_status"], "active")
+        self.assertEqual(rows[0]["context_scope"], "provider-model-metadata")
+
+
+    def test_f24_model_object_preserves_provider_route_and_test_timestamp(self):
+        source = {"id": "f24-sales", "name": "F24 SALES", "url": "https://www.f24-sales.com/v1/models"}
+        data = {"object": "list", "data": [{
+            "id": "minimaxai/minimax-m3.1-flash", "owned_by": "MiniMax", "provider": "nvidia",
+            "base_url": "https://integrate.api.nvidia.com/v1", "free": True, "status": "available",
+            "last_tested": "2026-11-29T12:05:54+00:00",
+        }]}
+        rows = parse_f24(data, source)
+        self.assertEqual(len(rows), 1)
+        self.assertEqual(rows[0]["provider_name"], "nvidia")
+        self.assertEqual(rows[0]["model_creator"], "MiniMax")
+        self.assertEqual(rows[0]["route_status"], "active")
+        self.assertEqual(rows[0]["free_evidence_level"], "third-party-live-unfunded-test-claim")
+        self.assertEqual(rows[0]["candidate_base_url"], "https://integrate.api.nvidia.com/v1")
+        self.assertEqual(len(rank_routes(merge_route_evidence(rows), {"approx_tokens_from_bytes": 1000}, agent="opencode")), 0)
+        # No tool-call evidence means it must not be described as agent-ready.
+
+    def test_f24_requires_exact_provider_mapping_for_strict_free_claim(self):
+        source = {"id": "f24-sales", "name": "F24 SALES", "url": "https://www.f24-sales.com/v1/models"}
+        data = {"data": [{"id": "org/model", "provider": "nvidia", "base_url": "https://integrate.api.nvidia.com/v1", "free": True, "status": "available", "last_tested": "2026-11-29T12:00:00Z"}]}
+        route = merge_route_evidence(parse_f24(data, source))[0]
+        self.assertEqual(route["provider_key"], "nvidia")
+        self.assertEqual(len(rank_routes([route], {"approx_tokens_from_bytes": 100}, agent="opencode", require_tools=False, require_protocol=False)), 1)
+        route["candidate_base_url"] = None
+        route["evidence_sources"][0]["candidate_base_url"] = None
+        self.assertEqual(rank_routes([route], {"approx_tokens_from_bytes": 100}, agent="opencode", require_tools=False, require_protocol=False), [])
+
+    def test_openrouter_does_not_call_paid_zero_price_entitlement_verified(self):
+        source = {"id": "openrouter", "name": "OpenRouter", "url": "https://openrouter.ai/api/v1/models"}
+        data = {"data": [
+            {"id": "lab/free-model:free", "name": "Free Model", "context_length": 32768,
+             "pricing": {"prompt": "0", "completion": "0"}, "supported_parameters": ["tools"],
+             "architecture": {"input_modalities": ["text", "image"]}},
+            {"id": "lab/zero-price", "name": "Zero Price", "context_length": 8192,
+             "pricing": {"prompt": "0", "completion": "0"}, "supported_parameters": [],
+             "architecture": {"input_modalities": ["text"]}}
+        ]}
+        rows = parse_openrouter(data, source)
+        self.assertEqual(rows[0]["free_classification"], "explicit-free-variant")
+        self.assertEqual(rows[1]["free_classification"], "zero-price-catalogue-entry")
+        self.assertEqual(rows[0]["tool_call"], True)
+        self.assertEqual(rows[1]["tool_call"], None)
+
+
+class ProjectProfilerTests(unittest.TestCase):
+    def test_skips_env_secret_and_symlink(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / "main.py").write_text("print('hello')", encoding="utf-8")
+            (root / ".env").write_text("TOKEN=must-not-read", encoding="utf-8")
+            (root / "secret.txt").write_text("private", encoding="utf-8")
+            secret_dir = root / "secrets"
+            secret_dir.mkdir()
+            (secret_dir / "token.json").write_text("private", encoding="utf-8")
+            target = root / "target.py"
+            target.write_text("private", encoding="utf-8")
+            try:
+                (root / "linked.py").symlink_to(target)
+            except OSError:
+                pass
+            result = inspect_project(root)
+            self.assertEqual(result["languages"].get("Python"), 2)
+            self.assertNotIn(".env", result["manifests"]["manifest_files"])
+            self.assertEqual(result["inspection_mode"].split(";")[0], "read-only")
+
+    def test_detects_multiple_agents_as_ambiguous(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / ".opencode").mkdir()
+            (root / ".openclaude").mkdir()
+            result = inspect_project(root)
+            self.assertIsNone(result["agent_markers"]["detected"])
+            self.assertEqual(result["agent_markers"]["confidence"], "ambiguous")
+
+
+class RankingTests(unittest.TestCase):
+    def test_strict_mode_excludes_catalogue_only(self):
+        routes = [
+            {"provider_name": "Provider A", "model_name": "A", "model_id": "a", "api_protocol": "openai-chat-completions", "free_evidence_level": "third-party-live-unfunded-test-claim", "free_classification": "source-tested-free-route", "route_status": "active", "candidate_base_url": "https://provider-a.example/v1", "source_claimed_verified_at": "2026-11-29T00:00:00Z", "provider_key": "provider-a", "tool_call": True, "tool_call_scope": "route", "context_tokens": 32768, "context_scope": "route", "no_card_required": True, "source_checked_at": "now", "warnings": []},
+            {"provider_name": "Provider B", "model_name": "B", "model_id": "b", "api_protocol": "openai-chat-completions", "free_evidence_level": "public-catalogue-only", "free_classification": "free", "tool_call": True, "tool_call_scope": "route", "context_tokens": 32768, "context_scope": "route", "no_card_required": True, "source_checked_at": "now", "warnings": []},
+        ]
+        project = {"approx_tokens_from_bytes": 1000}
+        strict = rank_routes(routes, project, agent="opencode", free_evidence="strict")
+        claims = rank_routes(routes, project, agent="opencode", free_evidence="claims")
+        self.assertEqual([x["model_id"] for x in strict], ["a"])
+        self.assertEqual(len(claims), 2)
+
+    def test_claude_code_rejects_openai_only_route(self):
+        routes = [{"provider_name": "Provider A", "model_name": "A", "model_id": "a", "api_protocol": "openai-chat-completions", "free_evidence_level": "third-party-live-unfunded-test-claim", "free_classification": "free", "tool_call": True, "context_tokens": 32768, "no_card_required": True, "source_checked_at": "now", "warnings": []}]
+        self.assertEqual(rank_routes(routes, {"approx_tokens_from_bytes": 0}, agent="claude-code"), [])
+
+
+class ProviderSafetyTests(unittest.TestCase):
+    def test_probe_requires_fresh_strict_free_evidence_and_explicit_confirmation(self):
+        from datetime import datetime, timezone
+        from recommender import providers as provider_module
+        route = {
+            "provider_name": "NVIDIA", "provider_key": "nvidia", "model_id": "nvidia/coder",
+            "api_protocol": "openai-chat-completions", "route_status": "active",
+            "candidate_base_url": "https://integrate.api.nvidia.com/v1",
+            "free_evidence_level": "third-party-live-unfunded-test-claim",
+            "free_classification": "source-tested-free-route",
+            "source_claimed_verified_at": datetime.now(timezone.utc).isoformat(),
+            "free_evidence_source_id": "f24-sales",
+        }
+        with patch.object(provider_module, "find_provider_route", return_value=route), \
+             patch.object(provider_module, "SafeFetcher") as fetcher:
+            with self.assertRaisesRegex(ValueError, "--confirm-request"):
+                provider_module.probe_openai_route("nvidia", "nvidia/coder")
+            fetcher.assert_not_called()
+
+    def test_opencode_fragment_uses_supported_env_field_and_reviewed_endpoint(self):
+        from datetime import datetime, timezone
+        from recommender import providers as provider_module
+        route = {
+            "provider_name": "NVIDIA", "provider_key": "nvidia", "model_name": "Coder", "model_id": "nvidia/coder",
+            "api_protocol": "openai-chat-completions", "route_status": "active",
+            "candidate_base_url": "https://integrate.api.nvidia.com/v1",
+            "free_evidence_level": "third-party-live-unfunded-test-claim",
+            "free_classification": "source-tested-free-route",
+            "source_claimed_verified_at": datetime.now(timezone.utc).isoformat(),
+            "free_evidence_source_id": "f24-sales", "tool_call": True, "tool_call_scope": "provider-model-metadata",
+            "context_tokens": 32768, "context_scope": "provider-model-metadata", "input_tokens": 24000, "output_tokens": 4096,
+            "warnings": [],
+        }
+        with patch.object(provider_module, "find_provider_route", return_value=route):
+            fragment = provider_module.render_opencode_fragment("nvidia", "nvidia/coder")
+        config = fragment["providers"]["nvidia"]
+        self.assertEqual(config["env"], ["NVIDIA_API_KEY"])
+        self.assertEqual(config["settings"]["baseURL"], "https://integrate.api.nvidia.com/v1")
+        self.assertEqual(config["models"]["nvidia-coder"]["limit"]["input"], 24000)
+        self.assertEqual(config["models"]["nvidia-coder"]["limit"]["output"], 4096)
+        self.assertNotIn("apiKey", config["settings"])
+        route["candidate_base_url"] = "https://attacker.invalid/v1"
+        with patch.object(provider_module, "find_provider_route", return_value=route):
+            with self.assertRaisesRegex(ValueError, "differs from the separately reviewed"):
+                provider_module.render_opencode_fragment("nvidia", "nvidia/coder")
+
+class ContextAndUsageTests(unittest.TestCase):
+    def test_context_check_rejects_canonical_model_only_context(self):
+        from argparse import Namespace
+        from recommender.cli import command_context_check
+        route = {"context_tokens": 100000, "context_scope": "canonical-model-metadata"}
+        with patch("recommender.providers.find_provider_route", return_value=route):
+            with self.assertRaisesRegex(ValueError, "route context is unknown"):
+                command_context_check(Namespace(provider="p", model_id="m", input_tokens=100, output_tokens=100, safety_margin=0.15))
+
+    def test_context_check_enforces_individual_input_and_output_limits(self):
+        from argparse import Namespace
+        from contextlib import redirect_stdout
+        from io import StringIO
+        from recommender.cli import command_context_check
+        route = {"context_tokens": 10000, "context_scope": "route", "input_tokens": 500, "output_tokens": 100}
+        output = StringIO()
+        with patch("recommender.providers.find_provider_route", return_value=route), redirect_stdout(output):
+            code = command_context_check(Namespace(provider="p", model_id="m", input_tokens=700, output_tokens=80, safety_margin=0.15))
+        self.assertEqual(code, 1)
+        result = json.loads(output.getvalue())
+        self.assertFalse(result["input_limit_fits"])
+        self.assertTrue(result["output_limit_fits"])
+
+    def test_quota_check_accounts_for_tpd_and_monthly_requests(self):
+        from datetime import datetime, timezone
+        from recommender import usage as usage_module
+        with tempfile.TemporaryDirectory() as tmp:
+            ledger = Path(tmp) / "usage.json"
+            event = {
+                "provider": "p", "model_id": "m", "input_tokens": 700, "output_tokens": 300,
+                "total_tokens": 1000, "requests": 2, "recorded_at": datetime.now(timezone.utc).isoformat(),
+            }
+            ledger.write_text(json.dumps({"schema_version": 1, "events": [event]}), encoding="utf-8")
+            with patch.object(usage_module, "LEDGER", ledger), patch.object(usage_module, "CACHE_DIR", Path(tmp)):
+                result = usage_module.quota_assessment(
+                    "p", "m", {"tpd": 1100, "monthly_requests": 2}, 100, 50
+                )
+        self.assertEqual(result["checks"]["tpd"]["recorded_usage"], 1000)
+        self.assertEqual(result["checks"]["tpd"]["result"], "would-exceed-published-limit")
+        self.assertEqual(result["checks"]["monthly_requests"]["recorded_usage"], 2)
+        self.assertEqual(result["checks"]["monthly_requests"]["result"], "would-exceed-published-limit")
+
+    def test_quota_check_treats_unpublished_limits_as_unknown(self):
+        from recommender import usage as usage_module
+        with tempfile.TemporaryDirectory() as tmp:
+            ledger = Path(tmp) / "usage.json"
+            with patch.object(usage_module, "LEDGER", ledger), patch.object(usage_module, "CACHE_DIR", Path(tmp)):
+                result = usage_module.quota_assessment("p", "m", {}, 100, 50)
+        self.assertEqual({v["result"] for v in result["checks"].values()}, {"unknown"})
+
+
+class SourceSafetyTests(unittest.TestCase):
+    @patch("recommender.sources.SafeFetcher.get_json")
+    def test_empty_catalogue_is_not_reported_as_success(self, mocked_fetch):
+        mocked_fetch.return_value = FetchResult(
+            url="https://openrouter.ai/api/v1/models", content_type="application/json", body=b'{"data": []}', status=200
+        )
+        result = collect_sources(["openrouter"])
+        row = next(item for item in result["sources"] if item["source_id"] == "openrouter")
+        self.assertEqual(row["status"], "failed")
+        self.assertEqual(result["routes"], [])
+
+    def test_failed_refresh_keeps_prior_catalogue_and_marks_it_stale(self):
+        from argparse import Namespace
+        from contextlib import redirect_stderr, redirect_stdout
+        from io import StringIO
+        import recommender.cli as cli
+        old_cache = {
+            "schema_version": 1,
+            "generated_at": "2026-11-01T00:00:00+00:00",
+            "record_count": 1,
+            "sources": [{"source_id": "openrouter", "status": "success"}],
+            "routes": [{"source_id": "openrouter", "provider_name": "OpenRouter", "model_id": "org/model:free"}],
+        }
+        fresh = {
+            "generated_at": "2026-11-29T00:00:00+00:00",
+            "raw_record_count": 0,
+            "routes": [],
+            "sources": [{"source_id": "openrouter", "status": "failed", "detail": "simulated network error"}],
+        }
+        with tempfile.TemporaryDirectory() as tmp:
+            cache_dir = Path(tmp)
+            (cache_dir / "catalog.json").write_text(json.dumps(old_cache), encoding="utf-8")
+            with patch.object(cli, "CACHE_DIR", cache_dir), patch.object(cli, "collect_sources", return_value=fresh):
+                with redirect_stdout(StringIO()), redirect_stderr(StringIO()):
+                    code = cli.command_refresh(Namespace(source=None))
+            saved = json.loads((cache_dir / "catalog.json").read_text(encoding="utf-8"))
+        self.assertEqual(code, 2)
+        self.assertEqual(saved["record_count"], 1)
+        self.assertTrue(saved["routes"][0]["stale"])
+
+
+if __name__ == "__main__":
+    unittest.main()
