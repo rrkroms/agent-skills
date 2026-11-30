@@ -37,6 +37,8 @@ Ask or infer from project markers, but distinguish a project marker from the act
 
 Ask the running agent for its **harness version** and run `harness info --harness <label> --version <version>` to select the reviewed adapter pattern and its official source links. If the version is unknown or unsupported, do not guess a config pattern. The host agent must never modify its own configuration; all config changes are review-only and applied manually by the user.
 
+For actual config preparation, ask the user for their target scope (harness global/project, a specific agent, or a new agent) and which model roles they want, then run `model config`. It renders review-only fragments from the user's preference and agent-supplied data.
+
 ### 2. Inspect project requirements safely
 
 Set the installed skill root path first, for example the shared Agent Skills directory or the global OpenCode skill directory:

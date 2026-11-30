@@ -13,6 +13,7 @@ from .project import inspect_project
 from .benchmark import ingest_benchmarks
 from .adapters import render_agent_fragment
 from .harness import harness_recommendation
+from .model_config import load_targets, render_model_config
 from .quality import score_quality
 from .router import build_failover_plan
 from .telemetry import parse_context_snapshot, parse_host_usage_export
@@ -266,6 +267,25 @@ def command_usage_import(args: argparse.Namespace) -> int:
     return 0 if result["event_count"] else 1
 
 
+def command_model_config(args: argparse.Namespace) -> int:
+    models_path = Path(args.models_file).expanduser().resolve()
+    models_data = json.loads(models_path.read_text(encoding="utf-8"))
+    supplied = None
+    if args.config_file:
+        supplied = json.loads(Path(args.config_file).expanduser().resolve().read_text(encoding="utf-8"))
+    document = render_model_config(
+        args.harness, args.version, args.target, args.agent_name, models_data, supplied
+    )
+    print(json.dumps(document, indent=2, ensure_ascii=False))
+    output = Path(args.out).expanduser().resolve()
+    if output.name.lower() in {"opencode.json", "opencode.jsonc", "settings.json", "claude.json"}:
+        raise ValueError("Output must be a separate review file, not an active agent configuration")
+    _write_json(output, document)
+    print(f"Review-only model config document written to: {output}")
+    print("No active agent configuration was modified. Review, back up, and apply manually.")
+    return 0
+
+
 def command_quality_score(args: argparse.Namespace) -> int:
     path = Path(args.file).expanduser().resolve()
     data = json.loads(path.read_text(encoding="utf-8"))
@@ -449,6 +469,18 @@ def build_parser() -> argparse.ArgumentParser:
     harness_info.add_argument("--harness", required=True, choices=["opencode", "openclaude", "claude-code"])
     harness_info.add_argument("--version", help="Version reported by the running agent harness; ask the agent, do not infer")
     harness_info.set_defaults(func=command_harness_info)
+
+    model = sub.add_parser("model", help="Render model configuration for the user's chosen scope")
+    model_sub = model.add_subparsers(dest="model_action", required=True)
+    model_config = model_sub.add_parser("config", help="Review-only model config from user preference and agent-supplied data")
+    model_config.add_argument("--harness", required=True, choices=["opencode", "openclaude", "claude-code"])
+    model_config.add_argument("--version", help="Ask the running agent for its version; do not infer")
+    model_config.add_argument("--target", required=True, choices=sorted(load_targets()["targets"]))
+    model_config.add_argument("--agent-name")
+    model_config.add_argument("--models-file", required=True)
+    model_config.add_argument("--config-file", help="Agent-supplied config, treated as untrusted data")
+    model_config.add_argument("--out", required=True)
+    model_config.set_defaults(func=command_model_config)
 
     context_snapshot = sub.add_parser("context-snapshot", help="Validate an explicitly supplied context snapshot")
     context_snapshot.add_argument("--file", required=True)

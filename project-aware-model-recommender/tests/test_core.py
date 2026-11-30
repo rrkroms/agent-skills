@@ -1171,5 +1171,76 @@ class QualityScoreTests(unittest.TestCase):
         self.assertIn("Quality score: 95.0", text)
 
 
+class ModelConfigTests(unittest.TestCase):
+    """Preference-driven, review-only model config rendering; no active file writes."""
+
+    def _models(self, *entries):
+        return {"models": [
+            {"provider": "openrouter", "model_id": model_id, "role": role}
+            for model_id, role in entries
+        ]}
+
+    def _render(self, target="harness-global", agent_name=None, models=None, supplied=None):
+        from recommender import model_config
+        from recommender.model_config import render_model_config
+        with patch.object(model_config, "find_provider_route", return_value={}):
+            return render_model_config(
+                "opencode", "2.4.2", target, agent_name,
+                models or self._models(("vendor/coder", "primary")), supplied,
+            )
+
+    def test_harness_global_renders_opencode_v2_fragment(self):
+        document = self._render()
+        self.assertEqual(document["status"], "review-only")
+        self.assertEqual(document["selected_adapter"]["id"], "opencode-v2")
+        fragment = document["fragments"][0]["content"]
+        self.assertEqual(fragment["model"], "openrouter/vendor-coder")
+        self.assertIn("openrouter", fragment["providers"])
+        self.assertEqual(document["config_owner"], "user")
+        self.assertTrue(document["agent_must_not_modify_config"])
+
+    def test_agent_target_requires_agent_name(self):
+        with self.assertRaises(ValueError):
+            self._render(target="agent-project")
+
+    def test_new_agent_includes_agent_block(self):
+        document = self._render(target="new-agent", agent_name="reviewer")
+        fragment = document["fragments"][0]["content"]
+        self.assertIn("reviewer", fragment["agents"])
+
+    def test_multiple_models_and_roles(self):
+        document = self._render(models=self._models(
+            ("vendor/coder", "primary"), ("vendor/fast", "small"), ("vendor/sub", "subagent"),
+        ))
+        self.assertEqual(len(document["models"]), 3)
+        self.assertEqual({row["role"] for row in document["models"]}, {"primary", "small", "subagent"})
+        fragment = document["fragments"][0]["content"]
+        self.assertEqual(len(fragment["providers"]["openrouter"]["models"]), 3)
+
+    def test_supplied_config_review_warns_on_legacy_shape(self):
+        document = self._render(supplied={"provider": {"openrouter": {"npm": "@ai-sdk/openai-compatible"}}})
+        warnings = document["supplied_config_review"]["warnings"]
+        self.assertTrue(any("legacy 'provider'" in warning for warning in warnings))
+        self.assertTrue(any("legacy 'npm'" in warning for warning in warnings))
+
+    def test_cli_writes_review_file_and_refuses_active_config_name(self):
+        from argparse import Namespace
+        import recommender.cli as cli
+        from recommender import model_config
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            models = root / "models.json"
+            models.write_text(json.dumps(self._models(("vendor/coder", "primary"))), encoding="utf-8")
+            with patch.object(model_config, "find_provider_route", return_value={}):
+                args = Namespace(harness="opencode", version="2.4.2", target="harness-global",
+                                 agent_name=None, models_file=str(models), config_file=None,
+                                 out=str(root / "opencode.json"))
+                with self.assertRaises(ValueError):
+                    cli.command_model_config(args)
+                args.out = str(root / "model-config.review.json")
+                self.assertEqual(cli.command_model_config(args), 0)
+                self.assertTrue((root / "model-config.review.json").exists())
+
+
 if __name__ == "__main__":
     unittest.main()
