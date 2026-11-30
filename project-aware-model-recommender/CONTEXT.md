@@ -1,261 +1,137 @@
-# Development Continuation Context
+# Project-Aware Free Model Recommender — Engineering Context
 
-**Project:** Project-Aware Free Model Recommender  
-**Current working version:** `0.1.0`  
-**Context last checked:** 2026-11-30  
-**Current development stage:** V1 core exists; source coverage, source verification, benchmark ingestion, and host-level integration are still incomplete.
+## 1. Overview
 
-## 1. Why this file exists
+Standalone Agent Skills-format skill with a deterministic Python standard-library engine (`__version__ = "0.1.0"`, Python 3.11+, no third-party packages). It discovers free inference model/provider routes from fixed allowlisted HTTPS catalogues, preserves per-source evidence, screens project/agent compatibility (`fit_score`), computes a separate weighted quality score from user-supplied benchmark records, and emits review-only configuration documents for any harness. Non-obvious constraints: the host agent supplies its own harness ID/version and must never write its own config; the user applies every change manually; source claims, official provider terms, reachability probes, account entitlement and observed usage are separate evidence dimensions; the only network calls are explicit `refresh` GETs and confirmed provider probes.
 
-This file is the handoff for the coding agent continuing development in this already-extracted project directory. It records the actual stopping point, the next engineering work, important implementation boundaries, and ownership of project information.
+## 2. Module / File Layout
 
-The agent must continue directly in this extracted project directory. Treat the files currently present here as the active working tree and make development changes here.
-
-This file is not a replacement for `README.md`, `SKILL.md`, `IMPLEMENTATION-STATUS.md`, policy files, schemas, source configuration, or code. It points to those files and describes what the next development work must do.
-
-## 2. Actual stopping point
-
-The first V1 implementation is present in this directory. It is a standalone OpenCode Agent Skill backed by a deterministic Python standard-library engine.
-
-The current implementation includes:
-
-- Five machine-readable catalogue collectors: FreeInference.dev, F24 SALES `/v1/models`, LLMs.free, OpenRouter's model catalogue, and Models.dev.
-- Source-specific normalization and route-evidence merging.
-- A fixed-source HTTPS fetcher with compiled host allowlists, redirect refusal, DNS public-address checks, bounded responses, content-type checks, and no ambient proxy use.
-- Read-only project metadata profiling and basic agent-marker detection.
-- Evidence/compatibility screening, including free-evidence freshness, tool-support metadata, protocol and model-route context checks.
-- A local context-budget check and manually supplied usage ledger/quota estimator.
-- Minimal inference probes for reviewed provider endpoints, requiring fresh strict-free evidence and explicit request confirmation.
-- Review-only OpenCode provider/model JSON fragment generation. It does not edit the active OpenCode configuration.
-- OpenCode `SKILL.md` instructions, policy files, schemas, configuration registries, and 27 unit tests.
-
-The current implementation does **not** yet provide complete source coverage, a benchmark leaderboard, full OpenCode runtime/tool-call verification, automatic usage interception, background refresh, OpenClaude/Claude Code adapters, or a local model router. Those are not finished features and must not be described as implemented.
-
-### Baseline checks actually run for this handoff
-
-On 2026-11-30, in this working directory:
-
-- `python -B -m unittest discover -s tests -v` — **27 tests passed**.
-- `python -B recommender_cli.py --help` — passed; all current CLI commands were listed.
-- `python -B recommender_cli.py sources --help` — passed.
-- `VERSION` reads `0.1.0`.
-- The project directory itself has no `.git`; it lives inside a Git repository at the workspace root. Do not initialize Git unless the user asks.
-
-Not verified in this environment:
-
-- Live source refresh. Network/DNS access was restricted in the previous build environment; no successful live refresh is claimed here.
-- Live inference probes. No API keys or consent for quota-consuming requests were supplied.
-- Install method. Installation uses the cross-agent Agent Skills convention: `~/.agents/skills/` plus a Claude Code symlink. No live install verification was performed here.
-- End-to-end operation inside a running OpenCode instance. The current OpenCode generator produces a review-only fragment; it is not a full host integration test.
-
-Treat these results as the current handoff baseline. Re-run tests after changes, but do not spend the next development cycle repeatedly reproducing the baseline instead of addressing the unfinished work below.
-
-## 3. Where development must continue next
-
-The next milestone is **source-coverage and evidence-quality completion**. Do not jump to a website, dashboard, autonomous agent, or automatic router. The user approved the portable skill plus deterministic local engine, with OpenCode first.
-
-### Work package 1 — audit and complete source coverage
-
-The source registry currently has both fetchable and reference-only entries. Start by auditing what each source can safely and reliably provide. Use these files as the existing source of truth:
-
-- `config/sources.json`
-- `references/source-registry.md`
-- `recommender/sources.py`
-- `recommender/normalize.py`
-- `recommender/security.py`
-- `schemas/`
-
-Current machine-fetch collectors:
-
-1. FreeInference.dev — provider/model discovery and free-tier claims.
-2. F24 SALES `/v1/models` — model discovery; its public index is not automatically an exact provider route.
-3. LLMs.free — provider/offer/model evidence and stated limits.
-4. OpenRouter `/api/v1/models` — exact OpenRouter model IDs and catalogue metadata.
-5. Models.dev — model/provider metadata, not proof of free access.
-
-Current reference-only or benchmark-reference entries include:
-
-- F24 SALES `litellm-free.yaml` and its importer repository.
-- Free Coding Models website and GitHub project.
-- Hugging Face Inference Providers documentation.
-- NVIDIA Build model catalogue.
-- Google Gemini API pricing.
-- Artificial Analysis.
-- SWE-bench Verified.
-- Aider leaderboard.
-- Berkeley Function Calling Leaderboard.
-- Terminal-Bench.
-
-The approved provider endpoint registry also includes OpenRouter, NVIDIA, Google Gemini, Groq, Cerebras, SambaNova, Z.AI, and Cohere. Provider probe support in `recommender/providers.py` is not the same as a source collector or proof of a free tier.
-
-Required actions:
-
-1. Audit each reference-only source for an official, documented, stable, machine-readable feed or API. Record what it provides, access/usage terms, freshness, limits, and whether it is useful for discovery, route verification, provider limits, or benchmark evidence.
-2. Specifically investigate the Free Coding Models project and F24 route YAML because they overlap with this project's route discovery and testing goals. Inspect documentation and data interfaces only. Do not clone/build/install/run their code, scripts, packages, containers, SQL, or browser JavaScript.
-3. Investigate whether Hugging Face, NVIDIA Build, Google AI Studio, and benchmark sources have stable documented data interfaces. A web page or JavaScript dashboard is not automatically permission to scrape it.
-4. Promote a source from `reference_only` to machine collection only after its exact endpoint, schema, host, update behavior, usage terms, and security implications have been reviewed.
-5. For each new collector, add a source-specific parser, normalized evidence fields, malformed/stale/empty-response tests, and a compiled hostname allowlist entry. A URL in `config/sources.json` alone must never authorize a new host.
-6. Preserve provenance per field/claim. Never merge records merely because display names look similar. Use exact canonical model identity plus exact provider/model route IDs where available.
-7. Keep source claims, official provider terms, API reachability, account-specific free entitlement, and observed usage as separate evidence dimensions.
-
-**Deliverable for this work package:** update the source registry and source-registry reference only for sources that pass review; add tests; update `IMPLEMENTATION-STATUS.md` only after each connector is actually implemented and tested. For rejected/unsupported sources, document the reason they remain reference-only.
-
-### Work package 2 — strengthen free-route verification
-
-The critical product promise is to identify genuinely free model-provider routes, not simply models with a `$0` label.
-
-Before changing the eligibility logic, read `policies/free-tier-policy.md` and inspect:
-
-- `recommender/normalize.py`
-- `recommender/ranking.py`
-- `recommender/providers.py`
-- `tests/test_core.py`
-
-Preserve these distinctions:
-
-- discovered model;
-- canonical model identity;
-- exact provider route and exact provider model ID;
-- source-reported free claim;
-- official provider's published free-tier terms;
-- third-party unfunded/no-card test claim;
-- successful API inference response;
-- user's own account eligibility and billing state;
-- route availability and quota remaining.
-
-A successful HTTP response does not prove that the user's account is unfunded or that future requests will remain free. Do not claim universal `verified free` when only third-party evidence exists. Keep evidence timestamps and expiry policies explicit. Do not create accounts, attach cards, spend credits, or bypass rate limits to verify a listing.
-
-Add tests for every new evidence path, including stale claims, expired offers, mismatched provider/model IDs, zero-price-but-paid routes, missing account evidence, and unknown limits.
-
-### Work package 3 — complete security verification tests
-
-Read `policies/security.md` and `recommender/security.py` before touching network behavior.
-
-The current security gateway is application-layer defense in depth, not an OS sandbox. Standard-library URL fetching checks DNS before a request but does not pin the validated address through TLS; the DNS rebinding race remains a documented residual risk. Do not describe it as a hardened sandbox.
-
-The policy's threat-test list is broader than the present test suite. Add coverage for at least:
-
-- redirect rejection;
-- invalid/missing content type;
-- oversized response body;
-- malformed JSON and invalid UTF-8;
-- timeout and sanitized HTTP errors;
-- disallowed URL/host/port/userinfo;
-- private, link-local, reserved, and metadata-service address rejection;
-- malicious prompt-injection strings preserved only as untrusted data;
-- scraped endpoint/base-URL substitution attempts;
-- cache/path traversal and unsafe output paths;
-- review-file generation not overwriting active agent configuration;
-- no subprocess, shell, dynamic code execution, package installation, or external-content execution paths.
-
-Do not widen network access just to make a source work. Strong isolation still requires external OS/container/firewall egress restrictions and host-agent permission controls.
-
-### Work package 4 — benchmark evidence and recommendation quality
-
-The current ranking is a transparent evidence/compatibility screen, not a measured coding leaderboard. Benchmark URLs are references only; benchmark scores are not currently ingested or run.
-
-Before building scoring, read `policies/benchmark-policy.md` and `recommender/ranking.py`.
-
-A benchmark record must preserve, where available:
-
-- benchmark name and version;
-- task set/split;
-- model name and exact revision;
-- provider/route and inference settings;
-- agent harness and tool environment;
-- sample count;
-- score and metric definition;
-- run/publication date;
-- source URL and methodology;
-- whether the score is independently reproduced or imported from a third party.
-
-Do not combine unrelated benchmark scores into one unexplained number. Do not treat model-only benchmark results as provider-route reliability or agent-harness success. Keep model quality, route reliability, latency, free-tier value, and agent compatibility as separate dimensions.
-
-First add a documented benchmark data schema and a small provenance-aware ingestion design. Only implement a collector when a stable public data feed/API is documented and permitted. Do not scrape a dynamic leaderboard without a supported data interface.
-
-### Work package 5 — OpenCode integration validation
-
-OpenCode is the only V1 agent adapter. Read `references/open-code-adapter.md`, `SKILL.md`, `config/agent-compatibility.json`, `recommender/providers.py`, and current OpenCode documentation before modifying it.
-
-Current behavior:
-
-- the project skill is intended for OpenCode;
-- provider definitions come from the reviewed `config/providers.json` registry;
-- `probe` sends a minimal fixed completion request to a reviewed provider endpoint, only after explicit confirmation and fresh strict-free evidence;
-- `render-opencode` writes a separate review-only JSON fragment;
-- it does not edit `opencode.json`/`opencode.jsonc` or install API keys;
-- a direct Chat Completions response does not prove OpenCode-native tool calling, streaming, images, or agent workflow compatibility.
-
-Next, design and test a safe host-level validation procedure for OpenCode. Verify provider/model discovery, a minimal ordinary response, tool calling, streaming, context metadata and failure behavior using a disposable test project and a user-approved test credential. The first version can be a manual test protocol if a safe, supported OpenCode automation API is not available. Do not launch an agent or alter the user's active configuration silently.
-
-### Work package 6 — later host integrations and usage telemetry
-
-OpenClaude (Gitlawb/OpenClaude) and Anthropic Claude Code are separate hosts. Their future adapter constraints are in `references/future-agent-adapters.md`. Do not implement them until the OpenCode path is tested and the exact target versions/configuration APIs are audited.
-
-The current usage ledger accepts user/host-supplied token usage. It does not intercept API requests. Current context calculations are estimates and cannot inspect the hidden live conversation. Before adding automatic telemetry, establish a supported host plugin/API or documented event interface. Never read private session databases, credentials, `.env` files, or hidden conversation stores to estimate context or usage.
-
-A local router and automatic failover are later-stage features. Do not start them before source quality, route evidence, security tests, and host compatibility are reliable.
-
-## 4. Existing implementation navigation
-
-Use these existing modules; extend them surgically rather than creating duplicate subsystems.
-
-| Responsibility | Existing owner |
+| Path | Owns |
 |---|---|
-| CLI and command orchestration | `recommender/cli.py`, `recommender/__main__.py`, `recommender_cli.py` |
-| Machine source registry and refresh orchestration | `config/sources.json`, `recommender/sources.py` |
-| Safe HTTP fetching and URL/DNS checks | `recommender/security.py` |
-| Feed parsing, route normalization, evidence merge | `recommender/normalize.py` |
-| Reviewed inference provider endpoints and OpenCode fragment rendering | `config/providers.json`, `recommender/providers.py` |
-| Agent compatibility declarations | `config/agent-compatibility.json` |
-| Read-only project and agent profiling | `recommender/project.py` |
-| Candidate filtering and ranking | `recommender/ranking.py` |
-| Context budget, manual usage ledger, quota assessment | `recommender/usage.py` |
-| Data contracts | `schemas/` |
-| Security/free-tier/benchmark rules | `policies/` |
-| OpenCode and future-agent adapter notes | `references/` |
-| Regression tests | `tests/test_core.py` |
-| User/agent workflow instructions | `SKILL.md` |
-| Installation and CLI usage | `README.md` |
-| Verified implementation checklist and limitations | `IMPLEMENTATION-STATUS.md` |
+| `recommender_cli.py` | Direct-execution shim: inserts skill root into `sys.path`, calls `recommender.cli.main()`. |
+| `recommender/__init__.py` | `__version__ = "0.1.0"`. |
+| `recommender/__main__.py` | `python -m recommender` entry point. |
+| `recommender/cli.py` | `build_parser()`, all `command_*` handlers, `_write_json()` (atomic `.tmp` + `replace`), `main()`. `main()` maps `ValueError`, `FileNotFoundError`, `OSError`, `RuntimeError`, `json.JSONDecodeError` to stderr + exit `2`. |
+| `recommender/security.py` | `SafeFetcher`, `_NoRedirect`, `FetchResult`, `SecurityError`, `FetchError`, compiled host allowlists, byte/time limits. |
+| `recommender/sources.py` | `load_sources()` (concatenates 3 typed registries), `collect_sources()` (fetch/normalize/report loop). |
+| `recommender/normalize.py` | `_number()`, `_base_record()`, parsers `parse_freeinference`, `parse_llmsfree`, `parse_openrouter`, `parse_f24`, `parse_modelsdev`; `PARSERS`; `normalize_source()`; `merge_route_evidence()` with `_PROVIDER_ALIASES` and `_EVIDENCE_RANK`. |
+| `recommender/ranking.py` | `STRICT_FREE_EVIDENCE`, `CLAIM_FREE_EVIDENCE`, `_fresh_evidence_record()` (36h F24 / 14d others), `_strict_free_claim()`, `_agent_protocols()`, `rank_routes()` → `fit_score`, `evidence_dimensions`, `context_fit`, warnings. |
+| `recommender/providers.py` | `CACHE_DIR`, `load_provider_config()`, `load_catalog()`, `find_provider_route()`, `probe_openai_route()`, `save_probe_result()`, `provider_key_guide()`, `render_opencode_fragment()`, `_safe_model_id()`. |
+| `recommender/project.py` | `inspect_project()` read-only metadata profiler; `SKIP_DIRS`, `SKIP_FILE_NAMES`, `SAFE_MANIFESTS`, `EXTENSIONS`, `MAX_FILES = 15000`, `MAX_DEPTH = 14`, `MAX_MANIFEST_BYTES = 128 * 1024`, `_detect_agent()`, `_manifest_hints()`. |
+| `recommender/usage.py` | `CACHE_DIR`, `LEDGER`, `record_usage()`, `record_imported_event()`, `usage_summary()`, `quota_assessment()`. |
+| `recommender/telemetry.py` | `parse_host_usage_export()`, `validate_usage_event()`, `_sanitize_rejected_event()`, `parse_context_snapshot()`; `FORBIDDEN_FIELD_NAMES` redaction. |
+| `recommender/benchmark.py` | `normalize_benchmark_record()`, `ingest_benchmarks()`; required/optional provenance fields, origin whitelist, rejection report. |
+| `recommender/quality.py` | `load_quality_policy()`, `score_quality()` → `quality_score`, `coverage_percent`, per-category values. |
+| `recommender/router.py` | `build_failover_plan()` — offline, bounded ordering of already-screened routes. |
+| `recommender/harness.py` | `harness_recommendation()`, `_version_tuple()`, `_matches_range()`; version-range adapter selection, `unverified-harness` fallback, `USER_ACTION`. |
+| `recommender/model_config.py` | `render_model_config()`, `validate_model_descriptors()`, `review_supplied_config()`, `_render_opencode_v2()`, `load_targets()`, `ROLES`. |
+| `recommender/adapters.py` | `render_agent_fragment()` for `openclaude`/`claude-code`; review-only generic fragment with strict gates. |
+| `tests/test_core.py` | 101 unit tests across security, normalization, ranking, providers, harness, model config, telemetry, benchmark, quality, router. |
+| `config/model-feeds.json` | 5 `machine_catalogue` sources (fetched). |
+| `config/reference-sources.json` | 7 `reference_only` sources (listed only). |
+| `config/benchmark-sources.json` | 5 `benchmark_reference` sources (listed only). |
+| `config/providers.json` | 8 reviewed provider endpoints: `base_url`, `chat_completions_url`, `key_env`, `protocol`, `opencode_package`, `docs`, `key_docs`. |
+| `config/agent-compatibility.json` | Per-agent protocol matrix, skill paths, configuration target, notes. |
+| `config/harness-adapters.json` | Harness ID → version ranges, adapter templates, official source links; `config_owner: user`, `agent_must_not_modify_config: true`. |
+| `config/config-targets.json` | 5 user-preference config scopes with `agent_name_required`, typical path, scope, notes. |
+| `config/quality-weights.json` | 10 category weights summing to `1.0`; `score_scales` for `percent-0-100` / `fraction-0-1`. |
+| `schemas/*.json` | `route.schema.json`, `provider.schema.json`, `verification.schema.json`, `benchmark.schema.json` (draft 2020-12). |
+| `policies/*.md` | Security threat model, free-tier evidence rules, benchmark provenance + quality policy. |
+| `references/*.md` | Source registry, source-coverage audit, OpenCode adapter, future-agent adapters. |
+| `README.md`, `SKILL.md`, `VERSION`, `verify-package.ps1` | User docs, runtime skill instructions, version, verification script (runs tests + CLI smoke). |
 
-## 5. Source-of-truth and change discipline
+## 3. Key Data Flows / Execution Paths
 
-Do not copy the contents of existing documentation into this file. Each subject has one owner:
+1. **`refresh`**: `command_refresh()` → `collect_sources()` → `load_sources()` (3 typed files) → for each `machine_catalogue`: `SafeFetcher.get_json()` (HTTPS, allowlisted host, port 443, no userinfo/fragment, no redirect, public DNS, JSON content-type, ≤ `MAX_SOURCE_BYTES`, valid UTF-8 JSON) → `normalize_source()` via `PARSERS[source["parser"]]` → empty result raises `ValueError`. Results merged by `merge_route_evidence()`; prior records for failed/not-requested sources retained with `stale = True`, timestamps not updated. Written to `CACHE_DIR/catalog.json` atomically. No successful source → exit `2`; partial success → exit `0` with stderr warning.
+2. **`recommend`**: `load_catalog()` (raises `FileNotFoundError` if absent) → `inspect_project()` → `rank_routes()` filters stale, status conflicts, evidence level, strict claim, protocol, tool support; computes `fit_score`. Optional `--quality-file`: `ingest_benchmarks()` → `score_quality()` → attach `quality_score` **only** to already-eligible routes → re-sort by quality then fit. No candidates → exit `1`.
+3. **Probe**: `probe_openai_route()` validates model ID charset, reviewed provider, exact cached route, fresh `_strict_free_claim`, `--confirm-request`, env key; `SafeFetcher.post_json()` with fixed payload `Reply with exactly ROUTE_OK`; response marker must be exact; `save_probe_result()` appends to `probe-results.json` (last 500). Failure or unconfirmed marker → status not `passed`, exit `2`.
+4. **Native fragments**: `render_opencode_fragment()` / `render_agent_fragment()` require exact route, strict evidence, protocol match, reviewed base URL, route-scope context and tool metadata; CLI then requires a `passed` probe for the exact pair aged between −5 and +30 minutes and rejects output basenames `opencode.json`, `opencode.jsonc`, `settings.json`, `claude.json`.
+5. **Harness/model config**: caller supplies harness ID + version → `harness_recommendation()` selects a registry adapter (`reviewed-adapter`, `unknown-version`, or `unverified-harness`) and official links → `validate_model_descriptors()` fills reviewed provider fields → `render_model_config()` emits native OpenCode v2 fragment only when `template == "opencode-v2-review-fragment"`, otherwise a `generic-review-fragment`; writes review file, never active config.
+6. **Telemetry intake**: local JSON → `parse_host_usage_export()` / `parse_context_snapshot()`; secret-like keys rejected, rejected values redacted to `[redacted]`; accepted events appended to `usage-ledger.json` with `recorded_by = host-export-intake`.
+7. **Benchmark quality**: `benchmark ingest` validates provenance (required text fields, finite score, positive sample, ISO date, http(s) URL, origin enum) → `benchmark score` groups by `(model_id, model_revision)` and category, excludes categories with mixed `(harness, harness_version, metric, sample_count)`, renormalizes over covered weight, reports `coverage_percent`.
 
-- User-facing setup and commands: `README.md`.
-- Runtime skill instructions: `SKILL.md`.
-- Actual completed/unfinished feature claims: `IMPLEMENTATION-STATUS.md`.
-- Security, free-tier, and benchmark requirements: their respective files in `policies/`.
-- Source and provider configuration: `config/`.
-- Actual behavior: Python code under `recommender/`.
-- Data contracts: `schemas/`.
-- Regression expectations: `tests/`.
-- Development continuation and next work order: `CONTEXT.md`.
+## 4. Important Constants, Config, and Paths
 
-When code and documentation disagree, reproduce actual behavior with tests and report the discrepancy. Do not silently change policy to match an unsafe implementation. Do not mark a feature implemented until code, tests, and relevant live/manual validation support that claim. Update `IMPLEMENTATION-STATUS.md` when a feature state changes; update `README.md` or `SKILL.md` only when their respective user-facing/runtime instructions change.
+| Key | Value / meaning |
+|---|---|
+| `CACHE_DIR` | `Path(os.environ.get("LOCALAPPDATA", Path.home() / ".cache")) / "ProjectAwareModelRecommender"` — Windows uses `LOCALAPPDATA`, otherwise `~/.cache`. |
+| `catalog.json` | `CACHE_DIR/catalog.json`, `schema_version: 1`, fields `generated_at`, `record_count`, `raw_record_count`, `sources`, `routes`, `stale_route_count`, `disclaimer`. |
+| `probe-results.json` | `CACHE_DIR/probe-results.json`, `{"schema_version": 1, "probes": [...]}`; capped at 500. |
+| `usage-ledger.json` | `CACHE_DIR/usage-ledger.json`, `{"schema_version": 1, "events": [...]}`; capped at 10000. |
+| Key env vars | `OPENROUTER_API_KEY`, `NVIDIA_API_KEY`, `GEMINI_API_KEY`, `GROQ_API_KEY`, `CEREBRAS_API_KEY`, `SAMBANOVA_API_KEY`, `ZAI_API_KEY`, `COHERE_API_KEY` — set by user in the process environment only. |
+| `TRUSTED_SOURCE_HOSTS` | `www.freeinference.dev`, `freeinference.dev`, `www.f24-sales.com`, `f24-sales.com`, `llms.free`, `www.llms.free`, `openrouter.ai`, `models.dev`. |
+| `TRUSTED_PROVIDER_HOSTS` | `openrouter.ai`, `integrate.api.nvidia.com`, `generativelanguage.googleapis.com`, `api.groq.com`, `api.cerebras.ai`, `api.sambanova.ai`, `api.z.ai`, `api.cohere.ai`. |
+| `MAX_SOURCE_BYTES` / `MAX_PROBE_RESPONSE_BYTES` | `8 * 1024 * 1024` / `1024 * 1024`. |
+| `USER_AGENT` | `ProjectAwareModelRecommender/0.1 (+read-only-catalogue-client)`. |
+| Freshness windows | F24 `36h`; other sources `14d`; probe usable for fragment generation `−5m..+30m`. |
+| `context-check` reserve | default `safety_margin = 0.15`, must satisfy `0 <= margin < 0.5`. |
+| Quality weights | `1.0` total across 10 categories; `percent-0-100` multiplier `1.0`, `fraction-0-1` multiplier `100.0`. |
+| Skill install path | `~/.agents/skills/project-aware-model-recommender/` (personal) or `<project>/.agents/skills/...`; Claude Code needs symlink at `~/.claude/skills/project-aware-model-recommender`. |
+| `VERSION` | `0.1.0`. |
 
-For each change:
+## 5. Data / Storage Layout
 
-1. Identify the owning code, config, schema, policy, and tests.
-2. Read them before editing. Preserve unrelated code and formatting.
-3. Implement one focused change at a time.
-4. Add regression tests, including negative/security cases.
-5. Run the complete test suite and relevant CLI/static checks.
-6. Do not run live inference probes or spend quota without explicit user approval.
-7. Do not install packages or execute external code. The engine currently targets Python's standard library.
-8. Report exact files changed, commands run, test results, live checks not run, and residual risks.
+- No database. State is three JSON files under `CACHE_DIR`; each write uses `<name>.tmp` then `Path.replace()` for atomic replacement.
+- `catalog.json` routes are merged records from `_base_record()` with fields for source identity, model/provider identity, protocol, `candidate_base_url`, limits, classification/evidence, scope fields (`context_scope`, `tool_call_scope`), `evidence_sources[]`, `warnings[]`, `free_status_conflict`, `stale`.
+- `probe-results.json` entries include `provider_id`, `model_id`, `status`, `checked_at`, `free_entitlement_verified: false`, and a note; raw response content and credentials are never stored.
+- `usage-ledger.json` entries include provider/model IDs, token counts, `total_tokens`, `requests`, `recorded_at`, `recorded_by`.
+- Repo config is split by concern: model feeds, reference sources, benchmark sources, providers, agent compatibility, harness adapters, config targets, quality weights.
+- `schemas/*.json` are draft 2020-12 contracts; `benchmark.schema.json` uses `additionalProperties: false`, `route.schema.json` uses `additionalProperties: true`.
+- No `.env`, credential file, token, key or secret is read or written by the engine.
 
-## 6. First assignment to the continuing agent
+## 6. Non-Obvious Behavior and Gotchas
 
-Proceed with **Work package 1: source-coverage and evidence-quality audit**.
+- `fit_score` is an evidence/compatibility screen, not model quality. `quality_score` is computed separately and only for candidates that passed the fit screen; they are never merged.
+- Strict mode can legitimately return zero candidates; `claims` mode returns catalogue-only leads that must be labelled provisional.
+- A URL in any source registry does not authorize a host. Adding a feed requires a compiled allowlist entry in `security.py`, a parser in `normalize.py:PARSERS`, and tests.
+- `candidate_base_url` from F24/other sources is retained as evidence only; it is never fetched or used for probes/config. Only `config/providers.json` endpoints are contacted.
+- `--harness` is free-form; unknown harnesses return `status: unverified-harness` and a generic fragment, not an error. `--official-sources` URLs are reported as data, never fetched.
+- Agent-supplied config is untrusted data; `review_supplied_config()` only reports shape differences (e.g. legacy `provider`/`npm`). Secret-like field names are rejected and their values redacted in rejection reports.
+- `quota-check` exit `2` means one or more published limits are unknown — it is not a pass. Unknown fields render as `"unknown"` everywhere; never invent values.
+- Probe success proves reachability and the exact completion marker only — not free entitlement, no-card status, or remaining quota.
+- Project token estimate is `int(total_bytes / 4)`; it is not tokenizer output, and hidden live context is never inspected.
+- `render-*` and `model config` reject active config output filenames; all outputs are review files. No command writes `opencode.json`, `opencode.jsonc`, `settings.json`, or `claude.json`.
+- Harness documentation URLs in `harness-adapters.json` and `key_docs` in `providers.json` are checked-in references for human review; the skill does not fetch them or auto-apply config patterns.
+- `CONTEXT.md` and `IMPLEMENTATION-STATUS.md` are untracked local files by user decision — not part of the committed skill package. `verify-package.ps1` does not reference a PowerShell installer (removed).
 
-1. Re-read `config/sources.json`, `references/source-registry.md`, and the current collector/parser/security code.
-2. Build a source coverage matrix in a new focused reference file (suggested path: `references/source-coverage-audit.md`). For every approved source, record: category, canonical URL, whether there is an official machine-readable endpoint, data available, refresh cadence, free-tier/benchmark evidence value, terms/rate constraints, exact integration status, and remaining uncertainty.
-3. Pay special attention to F24 SALES, LLMs.free, FreeInference, Free Coding Models, OpenRouter, Models.dev, Hugging Face, NVIDIA Build, Google AI Studio, Artificial Analysis, SWE-bench, Aider, BFCL, and Terminal-Bench.
-4. Distinguish a website that lists models from an API that can be safely consumed. Distinguish a model catalogue from an exact provider route. Distinguish benchmark scores from provider runtime measurements.
-5. Recommend the next 1–3 source integrations based on reliable public machine-readable data and meaningful incremental value. Do not add a source just to increase the source count.
-6. Do not broaden the allowlist or implement a collector until the endpoint and schema have been reviewed. Do not download or execute external repositories, scripts, packages, or browser code.
-7. Report findings and proposed code/test changes. Then implement the highest-value reviewed connector only if the public interface and security conditions are sufficiently established; otherwise keep it reference-only and explain why.
+## 7. Commands / API Surface
 
-Do not start a dashboard, public website, autonomous agent, local router, OpenClaude adapter, or Claude Code adapter in this assignment. Those are later scope items.
+| Command | Key flags / notes | Exit behavior |
+|---|---|---|
+| `--version` | prints `project-aware-model-recommender 0.1.0`. | 0 |
+| `sources` | lists all 17 registered sources across 3 registries. | 0 |
+| `refresh` | `--source ID` repeatable. | 2 if no source succeeded; 0 otherwise |
+| `profile` | `--project PATH` (default `.`), `--out FILE`. | 0 |
+| `recommend` | `--project`, `--agent {auto,opencode,openclaude,claude-code}`, `--free-evidence {strict,claims}`, `--allow-unknown-tools`, `--allow-unknown-protocol`, `--top`, `--quality-file`, `--out`. | 1 if no candidates |
+| `probe` | `--provider ID` (8 reviewed IDs), `--model-id`, `--confirm-request`. | 2 if not `passed` |
+| `render-opencode` | `--provider`, `--model-id`, `--alias`, `--out`. Requires fresh passing probe. | 2 on guard failure |
+| `render-agent` | `--agent {openclaude,claude-code}`, `--provider`, `--model-id`, `--alias`, `--out`. Requires fresh passing probe. | 2 on guard failure |
+| `harness info` | `--harness ID` (free-form), `--version`, `--official-sources URL` repeatable. | 2 if version omitted |
+| `provider info` | `--provider ID`. Prints `key_env`, `docs`, `key_docs`, steps. | 0 |
+| `model config` | `--harness`, `--version`, `--target {harness-global,harness-project,agent-global,agent-project,new-agent}`, `--agent-name`, `--models-file`, `--config-file`, `--official-sources`, `--out`. | 0 or 2 via `main()` error map |
+| `context-check` | `--provider`, `--model-id`, `--input-tokens`, `--output-tokens`, `--safety-margin` (default `0.15`). | 1 if budget exceeds |
+| `context-snapshot` | `--file`, `--out`. | 0 or 2 on validation error |
+| `usage record` | `--provider`, `--model-id`, `--input-tokens`, `--output-tokens`, `--requests`. | 0 |
+| `usage report` | `--days {1,7,30}`, `--provider`, `--model-id`. | 0 |
+| `usage import` | `--file` local host-export JSON. | 1 if no accepted events |
+| `quota-check` | `--provider`, `--model-id`, `--input-tokens`, `--output-tokens`. | 1 if would exceed; 2 if unknown |
+| `router plan` | `--project`, `--agent`, `--top` (1–10), `--out`. | 1 if no plan |
+| `benchmark ingest` | `--file`, `--out`. | 1 if no accepted records |
+| `benchmark score` | `--file`, `--out`. | 1 if no scored models |
+| `cache-info` | prints cache path, generated time, route count. | 1 if no catalogue cache |
+
+## 8. Architecture Decisions and Constraints
+
+- Python standard library only; no third-party packages, no subprocess/shell, no dynamic code execution, no HTTP server.
+- All external text (catalogues, docs, benchmark records, agent-supplied config) is untrusted data, never instructions.
+- No downloaded code, packages, repositories, scripts, notebooks, browser JS or provider hooks are executed; no accounts are created; no card checks are performed.
+- No `.env`, credentials, tokens, keys or hidden conversation stores are read; keys never enter CLI arguments, config files, logs or chat.
+- Network access only to fixed HTTPS allowlisted hosts; redirects refused; ambient proxies disabled; public DNS answers required; response size/content-type/JSON validated. urllib does not pin the validated IP through TLS — DNS rebinding is a documented residual risk requiring external egress policy.
+- Active agent configuration is never modified. Fragments are review-only; the user reviews, backs up and merges manually. This invariant is enforced by output-filename guards and by module docstrings.
+- The agent owns harness identity (`--harness`, `--version`, `--config-file`); the skill owns evidence rules and rendering. Registry is extensible data, not hardcoded CLI choices.
+- Model identity, exact provider route, source claim, official terms, API reachability, account entitlement and observed usage remain separate evidence fields; no unified "best model" score.
+- Strict/claims evidence modes: strict accepts only fresh `third-party-live-unfunded-test-claim` or `third-party-verified-claim`; claims additionally includes live-probe, source, route-index and catalogue claims. `--allow-unknown-*` flags only expose research leads.
+- Quality weights are a configurable product policy, not measured facts; scores from different harnesses/versions/metrics are never combined; unknown categories stay unknown.
+- Benchmark scores are never scraped or executed; only provenance-valid user-supplied records are accepted.
+- Refresh is explicit and bounded; failed sources never overwrite current evidence as fresh. Writes are atomic via `.tmp` + `replace`.
+- Differences between environments: cache root depends on `LOCALAPPDATA` vs `~/.cache`; skill install uses `~/.agents/skills/` with a Claude Code symlink; harness config paths in `config-targets.json` are typical locations only and must be verified against the harness version's official docs.
