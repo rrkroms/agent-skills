@@ -44,6 +44,7 @@ py -3 .\recommender_cli.py recommend --project "C:\path\to\your\project" --agent
 ```text
 --version
 sources
+provider info --provider ID
 harness info --harness ID [--version VERSION] [--official-sources URL]...
 model config --harness ID --version V --target TARGET --models-file FILE --out REVIEW_FILE [--agent-name NAME] [--config-file FILE] [--official-sources URL]...
 refresh [--source SOURCE_ID ...]
@@ -99,7 +100,15 @@ A provider API probe checks reachability and an exact harmless completion marker
 
 ## Quality score (separate from fit_score)
 
-`benchmark score` computes a weighted quality score **only** from user-supplied, provenance-valid benchmark records. Weights are a configurable product policy in `config/quality-weights.json` (Coding 20%, Agentic/Tool Use 20%, Instruction Following 15%, Reasoning 10%, Long-Context 10%, Reliability 8%, Math 5%, Knowledge 5%, Vision 4%, Structured Output 3%). Categories with mixed harness/version/metric are excluded; unknown categories are reported, never invented. The result is a separate `quality_score` with `coverage_percent` — it is **not** merged into `fit_score` and does not prove free access or reliability. Pass `--quality-file` to `recommend` to rank eligible candidates by quality score first and fit score second; both scores are always shown separately.
+`benchmark score` computes a weighted quality score **only** from user-supplied, provenance-valid benchmark records. Weights are a configurable product policy in `config/quality-weights.json` (Coding 20%, Agentic/Tool Use 20%, Instruction Following 15%, Reasoning 10%, Long-Context 10%, Reliability 8%, Math 5%, Knowledge 5%, Vision 4%, Structured Output 3%). Categories with mixed harness/version/metric are excluded; unknown categories are reported, never invented. The result is a separate `quality_score` with `coverage_percent` — it is **not** merged into `fit_score` and does not prove free access or reliability.
+
+**Ordering:** fit/evidence screening happens first; quality is applied only to candidates that pass that screen, then those eligible candidates are ranked by `quality_score` (fit score second). A fit-rejected route never receives a quality score. `benchmark score` is a standalone utility, not a later stage of recommendation.
+
+Pass `--quality-file` to `recommend` to apply this ordering; both scores are always shown separately.
+
+## API key guidance
+
+`provider info --provider ID` prints the reviewed `key_env`, base URL, protocol, official docs link, and an official **key/account link** (`key_docs`) from `config/providers.json`, plus safe-handling steps. Links are references for human review — the skill never fetches them, creates accounts, or stores credentials. Set the key only in the named environment variable of the process that runs the skill.
 
 ## Preference-driven model configuration
 

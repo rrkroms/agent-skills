@@ -1272,5 +1272,80 @@ class ModelConfigTests(unittest.TestCase):
         self.assertEqual(args.harness, "brand-new-harness")
 
 
+    def test_quality_applies_only_after_fit_screen(self):
+        from argparse import Namespace
+        from contextlib import redirect_stdout
+        from io import StringIO
+        import recommender.cli as cli
+
+        def record(score, model_id):
+            return {
+                "benchmark_id": "swe-bench-verified", "category": "software-engineering-coding",
+                "task_version": "2026-09", "model_id": model_id, "model_revision": "abc123",
+                "harness": "aider", "harness_version": "0.1.0", "score": score,
+                "metric": "resolved_percent", "sample_count": 500,
+                "run_date": "2026-11-29", "evidence_url": "https://example.org/result",
+                "origin": "third-party-published",
+            }
+
+        eligible = {
+            "model_name": "Coder", "provider_name": "Provider", "model_id": "vendor/coder",
+            "fit_score": 60, "evidence_dimensions": 5, "free_classification": "explicit-free-variant",
+            "free_evidence_level": "public-catalogue-only", "context_tokens": 100000,
+            "context_fit": "fits-estimate", "tool_call": True, "api_protocol": "openai-chat-completions",
+            "warnings": [],
+        }
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "quality.json"
+            chosen = record(70, "vendor/coder")
+            rejected = record(99, "vendor/rejected-by-fit")
+            path.write_text(json.dumps({"benchmarks": [chosen, rejected]}), encoding="utf-8")
+            args = Namespace(project=".", agent="opencode", free_evidence="claims",
+                             allow_unknown_tools=False, allow_unknown_protocol=False,
+                             top=10, quality_file=str(path), out=None)
+            with patch.object(cli, "load_catalog", return_value={"routes": []}), \
+                 patch.object(cli, "inspect_project", return_value={"project_root": "x", "approx_tokens_from_bytes": 1000}), \
+                 patch.object(cli, "rank_routes", return_value=[eligible]), \
+                 redirect_stdout(StringIO()) as output:
+                code = cli.command_recommend(args)
+        text = output.getvalue()
+        self.assertEqual(code, 0)
+        self.assertIn("Quality score: 70.0", text)
+        self.assertNotIn("vendor/rejected-by-fit", text)
+
+
+class ProviderGuideTests(unittest.TestCase):
+    """Official key-creation guidance surfaced from the reviewed registry."""
+
+    def test_guide_has_key_env_and_official_links(self):
+        from recommender.providers import provider_key_guide
+        guide = provider_key_guide("openrouter")
+        self.assertEqual(guide["key_env"], "OPENROUTER_API_KEY")
+        self.assertEqual(len(guide["steps"]), 4)
+        self.assertTrue(str(guide["key_docs"]).startswith("https://"))
+        self.assertIn("does not fetch", guide["note"])
+
+    def test_unknown_provider_rejected(self):
+        from recommender.providers import provider_key_guide
+        with self.assertRaises(ValueError):
+            provider_key_guide("not-a-provider")
+
+    def test_every_reviewed_provider_has_key_docs(self):
+        from recommender.providers import load_provider_config
+        for provider_id, provider in load_provider_config().items():
+            with self.subTest(provider=provider_id):
+                self.assertTrue(str(provider.get("key_docs", "")).startswith("https://"))
+
+    def test_cli_prints_guide(self):
+        from argparse import Namespace
+        from contextlib import redirect_stdout
+        from io import StringIO
+        import recommender.cli as cli
+        with redirect_stdout(StringIO()) as output:
+            code = cli.command_provider_info(Namespace(provider="openrouter"))
+        self.assertEqual(code, 0)
+        self.assertIn("OPENROUTER_API_KEY", output.getvalue())
+
+
 if __name__ == "__main__":
     unittest.main()

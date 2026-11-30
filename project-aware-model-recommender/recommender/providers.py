@@ -108,6 +108,29 @@ def probe_openai_route(provider_id: str, model_id: str, *, confirm_request: bool
     return report
 
 
+def provider_key_guide(provider_id: str) -> dict[str, Any]:
+    """Return reviewed key/set-up guidance; never fetch links or create accounts."""
+    provider = load_provider_config().get(provider_id)
+    if not provider:
+        raise ValueError("Provider is not in the reviewed provider allowlist")
+    return {
+        "provider_id": provider_id,
+        "name": provider["name"],
+        "key_env": provider["key_env"],
+        "base_url": provider["base_url"],
+        "protocol": provider.get("protocol"),
+        "docs": provider.get("docs"),
+        "key_docs": provider.get("key_docs"),
+        "steps": [
+            "Open the official key/account link below and sign in; create an account only if you choose to.",
+            "Create an API key and set a spending limit if the provider offers one.",
+            f"Set the key in the {provider['key_env']} environment variable of the process that runs this skill.",
+            "Never place the key in CLI arguments, config files, source files, logs or chat messages.",
+        ],
+        "note": "Links are checked-in references for human review. The skill does not fetch them, create accounts, or store credentials.",
+    }
+
+
 def render_opencode_fragment(provider_id: str, model_id: str, alias: str | None = None) -> dict[str, Any]:
     provider = load_provider_config().get(provider_id)
     if not provider:

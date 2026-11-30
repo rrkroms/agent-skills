@@ -17,7 +17,7 @@ from .model_config import load_targets, render_model_config
 from .quality import score_quality
 from .router import build_failover_plan
 from .telemetry import parse_context_snapshot, parse_host_usage_export
-from .providers import CACHE_DIR, load_catalog, probe_openai_route, render_opencode_fragment
+from .providers import CACHE_DIR, load_catalog, probe_openai_route, provider_key_guide, render_opencode_fragment
 from .ranking import rank_routes
 from .sources import collect_sources, load_sources
 from .normalize import merge_route_evidence
@@ -267,6 +267,11 @@ def command_usage_import(args: argparse.Namespace) -> int:
     return 0 if result["event_count"] else 1
 
 
+def command_provider_info(args: argparse.Namespace) -> int:
+    print(json.dumps(provider_key_guide(args.provider), indent=2, ensure_ascii=False))
+    return 0
+
+
 def command_model_config(args: argparse.Namespace) -> int:
     models_path = Path(args.models_file).expanduser().resolve()
     models_data = json.loads(models_path.read_text(encoding="utf-8"))
@@ -471,6 +476,12 @@ def build_parser() -> argparse.ArgumentParser:
     harness_info.add_argument("--version", help="Version reported by the running agent harness; ask the agent, do not infer")
     harness_info.add_argument("--official-sources", action="append", default=[], help="Caller-supplied official source URL; repeat to add several")
     harness_info.set_defaults(func=command_harness_info)
+
+    provider = sub.add_parser("provider", help="Reviewed provider endpoint and key set-up guidance")
+    provider_info = provider.add_subparsers(dest="provider_action", required=True)
+    provider_guide = provider_info.add_parser("info", help="Show key_env, official docs/links and safety steps")
+    provider_guide.add_argument("--provider", required=True, help="Provider ID from config/providers.json")
+    provider_guide.set_defaults(func=command_provider_info)
 
     model = sub.add_parser("model", help="Render model configuration for the user's chosen scope")
     model_sub = model.add_subparsers(dest="model_action", required=True)
