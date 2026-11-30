@@ -8,6 +8,7 @@ from pathlib import Path
 from unittest.mock import patch
 
 from recommender.normalize import merge_route_evidence, parse_f24, parse_freeinference, parse_llmsfree, parse_modelsdev, parse_openrouter
+from recommender.benchmark import ingest_benchmarks, normalize_benchmark_record
 from recommender.security import FetchResult
 from recommender.project import inspect_project
 from recommender.ranking import rank_routes
@@ -401,6 +402,97 @@ class SourceSafetyTests(unittest.TestCase):
         self.assertEqual(code, 2)
         self.assertEqual(saved["record_count"], 1)
         self.assertTrue(saved["routes"][0]["stale"])
+
+
+class BenchmarkIngestionTests(unittest.TestCase):
+    """Provenance validation of user-supplied data only; no scraping or score merging."""
+
+    def _valid_record(self, **overrides):
+        record = {
+            "benchmark_id": "swe-bench-verified",
+            "task_version": "2026-09",
+            "model_id": "vendor/coder",
+            "model_revision": "abc123",
+            "harness": "aider",
+            "harness_version": "0.1.0",
+            "score": 55.5,
+            "metric": "resolved_percent",
+            "sample_count": 500,
+            "run_date": "2026-11-29",
+            "evidence_url": "https://example.org/results.json",
+            "origin": "third-party-published",
+            "provider_id": "nvidia",
+            "route_model_id": "vendor/coder",
+            "artifact_hash": "sha256:deadbeef",
+        }
+        record.update(overrides)
+        return record
+
+    def test_valid_record_keeps_provenance_separate(self):
+        result = ingest_benchmarks({"benchmarks": [self._valid_record()]})
+        self.assertEqual(result["record_count"], 1)
+        self.assertEqual(result["rejected_count"], 0)
+        row = result["records"][0]
+        self.assertTrue(row["provider_route_evidence"])
+        self.assertEqual(row["score_comparability"], "do-not-compare-across-benchmarks-or-harnesses")
+        self.assertNotIn("aggregate_score", result)
+        self.assertIn("scraped", result["disclaimer"])
+
+    def test_missing_required_provenance_is_rejected(self):
+        record = self._valid_record()
+        del record["harness_version"]
+        result = ingest_benchmarks([record])
+        self.assertEqual(result["record_count"], 0)
+        self.assertEqual(result["rejected_count"], 1)
+        self.assertIn("harness_version", result["rejected"][0]["reason"])
+
+    def test_invalid_score_and_sample_count_are_rejected(self):
+        result = ingest_benchmarks([
+            self._valid_record(score="high"),
+            self._valid_record(sample_count=0),
+        ])
+        self.assertEqual(result["rejected_count"], 2)
+        self.assertTrue(any("score" in row["reason"] for row in result["rejected"]))
+        self.assertTrue(any("sample_count" in row["reason"] for row in result["rejected"]))
+
+    def test_small_sample_and_preview_revision_are_labelled(self):
+        row = normalize_benchmark_record(self._valid_record(sample_count=12, model_revision="preview-1"))
+        self.assertTrue(any("Small sample" in warning for warning in row["warnings"]))
+        self.assertTrue(any("Preview" in warning for warning in row["warnings"]))
+
+    def test_model_only_result_is_not_route_evidence(self):
+        record = self._valid_record()
+        del record["provider_id"]
+        del record["route_model_id"]
+        row = normalize_benchmark_record(record)
+        self.assertFalse(row["provider_route_evidence"])
+        self.assertTrue(any("Model-only" in warning for warning in row["warnings"]))
+
+    def test_different_benchmarks_are_not_merged(self):
+        first = self._valid_record(benchmark_id="swe-bench-verified")
+        second = self._valid_record(benchmark_id="bfcl", harness="bfcl-harness", harness_version="2.0")
+        result = ingest_benchmarks([first, second])
+        self.assertEqual(result["record_count"], 2)
+        self.assertTrue(any("multiple benchmarks" in warning for warning in result["warnings"]))
+        self.assertTrue(any("multiple harness" in warning for warning in result["warnings"]))
+        self.assertNotIn("best_model", result)
+
+    def test_bad_input_shape_raises(self):
+        with self.assertRaises(ValueError):
+            ingest_benchmarks({"benchmarks": "not-a-list"})
+
+    def test_cli_ingest_reads_local_file_only(self):
+        from argparse import Namespace
+        from contextlib import redirect_stdout
+        from io import StringIO
+        import recommender.cli as cli
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "benchmarks.json"
+            path.write_text(json.dumps({"benchmarks": [self._valid_record()]}), encoding="utf-8")
+            with redirect_stdout(StringIO()) as output:
+                code = cli.command_benchmark_ingest(Namespace(file=str(path), out=None))
+        self.assertEqual(code, 0)
+        self.assertIn("Provenance-validated", output.getvalue())
 
 
 if __name__ == "__main__":

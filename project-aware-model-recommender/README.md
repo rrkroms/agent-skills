@@ -51,6 +51,8 @@ usage record --provider ID --model-id ID --input-tokens N --output-tokens N [--r
 usage report [--days {1,7,30}] [--provider ID] [--model-id ID]
 probe --provider ID --model-id ID --confirm-request
 render-opencode --provider ID --model-id ID --out REVIEW_FILE [--alias ALIAS]
+quota-check --provider ID --model-id ID --input-tokens N --output-tokens N
+benchmark ingest --file LOCAL_JSON [--out REPORT_FILE]
 cache-info
 ```
 
@@ -66,6 +68,10 @@ cache-info
 - `discovery-only`: not sufficient to recommend as verified free.
 
 A provider API probe checks reachability and an exact harmless completion marker only. It does not establish the billing state of the account used for the probe. Even strict-mode recommendations are labelled source-verified and remain subject to user-account eligibility and current provider terms. Use the source's evidence and official provider terms separately.
+
+## Benchmark evidence (user-supplied only)
+
+`benchmark ingest` validates a local JSON file of benchmark records against the provenance fields in `policies/benchmark-policy.md`. The engine does **not** scrape leaderboards, run benchmarks, fetch any URL from the file, or merge scores. Each accepted record is normalized with its own harness, model revision, sample size and origin; rejected records are reported without being treated as instructions. See `schemas/benchmark.schema.json` for the required fields. Benchmark results remain a separate evidence dimension from provider-route reliability and agent compatibility.
 
 ## Security boundary
 

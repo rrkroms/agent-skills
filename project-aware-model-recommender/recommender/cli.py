@@ -9,6 +9,7 @@ from pathlib import Path
 from typing import Any
 
 from .project import inspect_project
+from .benchmark import ingest_benchmarks
 from .providers import CACHE_DIR, load_catalog, probe_openai_route, render_opencode_fragment
 from .ranking import rank_routes
 from .sources import collect_sources, load_sources
@@ -191,6 +192,18 @@ def command_render_opencode(args: argparse.Namespace) -> int:
     return 0
 
 
+def command_benchmark_ingest(args: argparse.Namespace) -> int:
+    path = Path(args.file).expanduser().resolve()
+    data = json.loads(path.read_text(encoding="utf-8"))
+    result = ingest_benchmarks(data)
+    print(json.dumps(result, indent=2, ensure_ascii=False))
+    if args.out:
+        output = Path(args.out).expanduser().resolve()
+        _write_json(output, result)
+        print(f"\nWrote normalized benchmark report: {output}")
+    return 0 if result["record_count"] else 1
+
+
 def command_context_check(args: argparse.Namespace) -> int:
     from .providers import find_provider_route
     route = find_provider_route(args.model_id, args.provider)
@@ -294,6 +307,13 @@ def build_parser() -> argparse.ArgumentParser:
     render.add_argument("--alias")
     render.add_argument("--out", required=True)
     render.set_defaults(func=command_render_opencode)
+
+    benchmark = sub.add_parser("benchmark", help="Validate user-supplied benchmark provenance data (no scraping)")
+    benchmark_sub = benchmark.add_subparsers(dest="benchmark_action", required=True)
+    ingest = benchmark_sub.add_parser("ingest", help="Validate and normalize a local JSON benchmark file")
+    ingest.add_argument("--file", required=True, help="Local JSON file supplied by the user; no network fetch is performed")
+    ingest.add_argument("--out", help="Write the normalized report to this file")
+    ingest.set_defaults(func=command_benchmark_ingest)
 
     context = sub.add_parser("context-check", help="Check a supplied input/output token estimate against a model route")
     context.add_argument("--provider", required=True)
