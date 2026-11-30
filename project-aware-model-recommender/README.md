@@ -47,7 +47,7 @@ sources
 harness info --harness {opencode,openclaude,claude-code} [--version VERSION]
 refresh [--source SOURCE_ID ...]
 profile [--project PATH] [--out FILE]
-recommend --project PATH --agent {auto,opencode,openclaude,claude-code} [--free-evidence {strict,claims}] [--allow-unknown-tools] [--allow-unknown-protocol]
+recommend --project PATH --agent {auto,opencode,openclaude,claude-code} [--free-evidence {strict,claims}] [--allow-unknown-tools] [--allow-unknown-protocol] [--quality-file FILE]
 context-check --provider ID --model-id ID --input-tokens N --output-tokens N [--safety-margin 0.15]
 context-snapshot --file PATH [--out FILE]
 usage record --provider ID --model-id ID --input-tokens N --output-tokens N [--requests N]
@@ -98,7 +98,7 @@ A provider API probe checks reachability and an exact harmless completion marker
 
 ## Quality score (separate from fit_score)
 
-`benchmark score` computes a weighted quality score **only** from user-supplied, provenance-valid benchmark records. Weights are a configurable product policy in `config/quality-weights.json` (Coding 20%, Agentic/Tool Use 20%, Instruction Following 15%, Reasoning 10%, Long-Context 10%, Reliability 8%, Math 5%, Knowledge 5%, Vision 4%, Structured Output 3%). Categories with mixed harness/version/metric are excluded; unknown categories are reported, never invented. The result is a separate `quality_score` with `coverage_percent` — it is **not** merged into `fit_score` and does not prove free access or reliability.
+`benchmark score` computes a weighted quality score **only** from user-supplied, provenance-valid benchmark records. Weights are a configurable product policy in `config/quality-weights.json` (Coding 20%, Agentic/Tool Use 20%, Instruction Following 15%, Reasoning 10%, Long-Context 10%, Reliability 8%, Math 5%, Knowledge 5%, Vision 4%, Structured Output 3%). Categories with mixed harness/version/metric are excluded; unknown categories are reported, never invented. The result is a separate `quality_score` with `coverage_percent` — it is **not** merged into `fit_score` and does not prove free access or reliability. Pass `--quality-file` to `recommend` to rank eligible candidates by quality score first and fit score second; both scores are always shown separately.
 
 ## Security boundary
 

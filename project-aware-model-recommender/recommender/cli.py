@@ -131,6 +131,30 @@ def command_recommend(args: argparse.Namespace) -> int:
         require_tools=not args.allow_unknown_tools,
         require_protocol=not args.allow_unknown_protocol,
     )
+    quality_note = None
+    if args.quality_file:
+        quality_path = Path(args.quality_file).expanduser().resolve()
+        quality_data = json.loads(quality_path.read_text(encoding="utf-8"))
+        ingested = ingest_benchmarks(quality_data)
+        scored = score_quality(ingested["records"])
+        by_model: dict[str, dict[str, Any]] = {}
+        for row in scored["results"]:
+            previous = by_model.get(row["model_id"])
+            if previous is None or row["quality_score"] > previous["quality_score"]:
+                by_model[row["model_id"]] = row
+        for item in ranked:
+            match = by_model.get(str(item.get("model_id")))
+            item["quality_score"] = match["quality_score"] if match else "unknown"
+            item["quality_coverage_percent"] = match["coverage_percent"] if match else 0
+            item["quality_model_revision"] = match["model_revision"] if match else None
+        ranked.sort(key=lambda row: (
+            row["quality_score"] if isinstance(row["quality_score"], (int, float)) else -1,
+            row["fit_score"],
+        ), reverse=True)
+        quality_note = (
+            f"Quality data: {scored['model_count']} scored model(s); "
+            f"{ingested['rejected_count']} benchmark record(s) rejected."
+        )
     print(f"Project: {profile['project_root']}")
     print(f"Agent target: {agent}")
     print(f"Approximate bytes/4 token estimate: {profile['approx_tokens_from_bytes']:,}")
@@ -143,14 +167,18 @@ def command_recommend(args: argparse.Namespace) -> int:
         print(f"\n{index}. model={json.dumps(str(item['model_name']), ensure_ascii=True)} provider={json.dumps(str(item['provider_name']), ensure_ascii=True)}")
         print(f"   Model ID: {json.dumps(str(item.get('model_id') or 'not supplied by source'), ensure_ascii=True)}")
         print(f"   Fit/evidence score: {item['fit_score']}/100; evidence dimensions: {item['evidence_dimensions']}/6")
+        if "quality_score" in item:
+            print(f"   Quality score: {item['quality_score']}/100 (coverage {item['quality_coverage_percent']}%; revision {item.get('quality_model_revision') or 'unknown'})")
         print(f"   Free classification: {item['free_classification']} ({item['free_evidence_level']})")
         print(f"   Context: {item.get('context_tokens') or 'unknown'}; context fit: {item['context_fit']}")
         print(f"   Tool calling: {item.get('tool_call') if item.get('tool_call') is not None else 'unknown'}; API protocol: {item.get('api_protocol')}")
         print(f"   Limits: RPM={item.get('rpm') or 'unknown'} TPM={item.get('tpm') or 'unknown'} RPD={item.get('rpd') or 'unknown'} TPD={item.get('tpd') or 'unknown'} Monthly requests={item.get('monthly_requests') or 'unknown'}")
         for warning in item.get("warnings", [])[:4]:
             print(f"   WARNING: {json.dumps(str(warning), ensure_ascii=True)}")
+    if quality_note:
+        print(f"\n{quality_note}")
     print("\nLimits: no external coding benchmark is executed by this command; unknown data remains unknown.")
-    print("Free-account entitlement must be checked separately from successful API reachability.")
+    print("Quality and fit scores are separate dimensions; neither proves free entitlement.")
     if args.out:
         _write_json(Path(args.out).expanduser(), {"project": profile, "agent": agent, "recommendations": ranked})
     return 0
@@ -390,6 +418,7 @@ def build_parser() -> argparse.ArgumentParser:
     recommend.add_argument("--allow-unknown-tools", action="store_true", help="Include routes where tool support is unknown; they remain warnings")
     recommend.add_argument("--allow-unknown-protocol", action="store_true", help="Include routes where the API protocol is unknown; they remain unverified and cannot be configured safely")
     recommend.add_argument("--top", type=int, default=10)
+    recommend.add_argument("--quality-file", help="Local JSON benchmark export used for a separate weighted quality score")
     recommend.add_argument("--out")
     recommend.set_defaults(func=command_recommend)
 

@@ -1131,5 +1131,39 @@ class QualityScoreTests(unittest.TestCase):
         self.assertIn("quality_score", output.getvalue())
 
 
+    def test_recommend_uses_quality_file_for_ranking(self):
+        from argparse import Namespace
+        from contextlib import redirect_stdout
+        from io import StringIO
+        import recommender.cli as cli
+
+        def route(model_id, fit):
+            return {
+                "model_name": model_id, "provider_name": "Provider", "model_id": model_id,
+                "fit_score": fit, "evidence_dimensions": 5, "free_classification": "explicit-free-variant",
+                "free_evidence_level": "public-catalogue-only", "context_tokens": 100000,
+                "context_fit": "fits-estimate", "tool_call": True, "api_protocol": "openai-chat-completions",
+                "warnings": [],
+            }
+        ranked_routes = [route("vendor/low", 90), route("vendor/high", 10)]
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "quality.json"
+            record = self._record("software-engineering-coding", 95)
+            record["model_id"] = "vendor/high"
+            path.write_text(json.dumps({"benchmarks": [record]}), encoding="utf-8")
+            args = Namespace(project=".", agent="opencode", free_evidence="claims",
+                             allow_unknown_tools=False, allow_unknown_protocol=False,
+                             top=10, quality_file=str(path), out=None)
+            with patch.object(cli, "load_catalog", return_value={"routes": []}), \
+                 patch.object(cli, "inspect_project", return_value={"project_root": "x", "approx_tokens_from_bytes": 1000}), \
+                 patch.object(cli, "rank_routes", return_value=ranked_routes), \
+                 redirect_stdout(StringIO()) as output:
+                code = cli.command_recommend(args)
+        text = output.getvalue()
+        self.assertEqual(code, 0)
+        self.assertLess(text.index("vendor/high"), text.index("vendor/low"))
+        self.assertIn("Quality score: 95.0", text)
+
+
 if __name__ == "__main__":
     unittest.main()
