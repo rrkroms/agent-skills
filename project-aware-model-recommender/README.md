@@ -42,6 +42,7 @@ py -3 .\recommender_cli.py recommend --project "C:\path\to\your\project" --agent
 ## Commands
 
 ```text
+--version
 sources
 refresh [--source SOURCE_ID ...]
 profile [--project PATH] [--out FILE]

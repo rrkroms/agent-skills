@@ -725,6 +725,37 @@ class CliContractTests(unittest.TestCase):
         self.assertIn(__version__, output.getvalue())
         self.assertEqual(__version__, "0.1.0")
 
+    def test_review_file_cannot_overwrite_active_config(self):
+        from argparse import Namespace
+        from datetime import datetime, timezone
+        import recommender.cli as cli
+        with tempfile.TemporaryDirectory() as tmp:
+            cache = Path(tmp)
+            probe_report = {
+                "probes": [{
+                    "provider_id": "nvidia",
+                    "model_id": "nvidia/coder",
+                    "status": "passed",
+                    "checked_at": datetime.now(timezone.utc).isoformat(),
+                }]
+            }
+            (cache / "probe-results.json").write_text(json.dumps(probe_report), encoding="utf-8")
+            with patch.object(cli, "CACHE_DIR", cache), patch.object(cli, "render_opencode_fragment", return_value={"ok": True}):
+                for name in ("opencode.json", "opencode.jsonc", "OPENCODE.JSON"):
+                    with self.subTest(name=name):
+                        with self.assertRaises(ValueError):
+                            cli.command_render_opencode(
+                                Namespace(provider="nvidia", model_id="nvidia/coder", alias=None, out=str(cache / name))
+                            )
+                review = cache / "opencode-model-fragment.review.json"
+                self.assertEqual(
+                    cli.command_render_opencode(
+                        Namespace(provider="nvidia", model_id="nvidia/coder", alias=None, out=str(review))
+                    ),
+                    0,
+                )
+                self.assertTrue(review.exists())
+
 
 if __name__ == "__main__":
     unittest.main()
