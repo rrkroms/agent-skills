@@ -50,6 +50,7 @@ recommend --project PATH --agent {auto,opencode,openclaude,claude-code} [--free-
 context-check --provider ID --model-id ID --input-tokens N --output-tokens N [--safety-margin 0.15]
 usage record --provider ID --model-id ID --input-tokens N --output-tokens N [--requests N]
 usage report [--days {1,7,30}] [--provider ID] [--model-id ID]
+usage import --file HOST_EXPORT_JSON
 probe --provider ID --model-id ID --confirm-request
 render-opencode --provider ID --model-id ID --out REVIEW_FILE [--alias ALIAS]
 quota-check --provider ID --model-id ID --input-tokens N --output-tokens N
@@ -73,6 +74,10 @@ A provider API probe checks reachability and an exact harmless completion marker
 ## Benchmark evidence (user-supplied only)
 
 `benchmark ingest` validates a local JSON file of benchmark records against the provenance fields in `policies/benchmark-policy.md`. The engine does **not** scrape leaderboards, run benchmarks, fetch any URL from the file, or merge scores. Each accepted record is normalized with its own harness, model revision, sample size and origin; rejected records are reported without being treated as instructions. See `schemas/benchmark.schema.json` for the required fields. Benchmark results remain a separate evidence dimension from provider-route reliability and agent compatibility.
+
+## Usage telemetry intake
+
+`usage import` accepts a local JSON export of usage events supplied explicitly by the user or host agent. Events are validated (`schemas/` contract equivalent in `recommender/telemetry.py`), secret-like fields are rejected, and accepted events are appended to the local ledger with `recorded_by = host-export-intake`. This is the supported intake boundary for a future host plugin/API. The engine does **not** intercept API traffic, read hidden conversation stores, read `.env`/credentials, or infer remaining provider quota from an export.
 
 ## Security boundary
 

@@ -39,6 +39,21 @@ def record_usage(provider: str, model_id: str, input_tokens: int, output_tokens:
     return event
 
 
+def record_imported_event(event: dict[str, Any]) -> dict[str, Any]:
+    """Append an explicitly validated host-export event to the local ledger."""
+    data = _load()
+    stored = dict(event)
+    stored["recorded_by"] = "host-export-intake"
+    stored["total_tokens"] = int(stored["input_tokens"]) + int(stored["output_tokens"])
+    data["events"].append(stored)
+    data["events"] = data["events"][-10000:]
+    CACHE_DIR.mkdir(parents=True, exist_ok=True)
+    temp = LEDGER.with_suffix(".tmp")
+    temp.write_text(json.dumps(data, indent=2), encoding="utf-8")
+    temp.replace(LEDGER)
+    return stored
+
+
 def usage_summary(period_days: int = 1, provider: str | None = None, model_id: str | None = None) -> dict[str, Any]:
     if period_days not in {1, 7, 30}:
         raise ValueError("Supported usage windows: 1, 7 or 30 rolling days")

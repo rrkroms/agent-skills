@@ -10,6 +10,8 @@ Claude Code is a separate host. Do not treat a generic OpenAI Chat Completions e
 
 ## Common adapter contract
 
+V1 provides explicit host-export usage intake via `usage import` (`recommender/telemetry.py`). It is the supported intake boundary: a future host plugin may export usage events, but the engine never intercepts traffic or reads hidden session stores by itself.
+
 Each adapter should expose:
 
 - runtime/project detection with confidence and ambiguity;

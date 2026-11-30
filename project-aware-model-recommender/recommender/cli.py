@@ -11,11 +11,12 @@ from typing import Any
 from . import __version__
 from .project import inspect_project
 from .benchmark import ingest_benchmarks
+from .telemetry import parse_host_usage_export
 from .providers import CACHE_DIR, load_catalog, probe_openai_route, render_opencode_fragment
 from .ranking import rank_routes
 from .sources import collect_sources, load_sources
 from .normalize import merge_route_evidence
-from .usage import quota_assessment, record_usage, usage_summary
+from .usage import quota_assessment, record_imported_event, record_usage, usage_summary
 
 
 def _write_json(path: Path, data: Any) -> None:
@@ -193,6 +194,16 @@ def command_render_opencode(args: argparse.Namespace) -> int:
     return 0
 
 
+def command_usage_import(args: argparse.Namespace) -> int:
+    path = Path(args.file).expanduser().resolve()
+    data = json.loads(path.read_text(encoding="utf-8"))
+    result = parse_host_usage_export(data)
+    for event in result["events"]:
+        record_imported_event(event)
+    print(json.dumps(result, indent=2, ensure_ascii=False))
+    return 0 if result["event_count"] else 1
+
+
 def command_benchmark_ingest(args: argparse.Namespace) -> int:
     path = Path(args.file).expanduser().resolve()
     data = json.loads(path.read_text(encoding="utf-8"))
@@ -339,6 +350,9 @@ def build_parser() -> argparse.ArgumentParser:
     usage_report.add_argument("--provider")
     usage_report.add_argument("--model-id")
     usage_report.set_defaults(func=command_usage_report)
+    usage_import = usage_sub.add_parser("import", help="Import host-exported usage events from a local JSON file")
+    usage_import.add_argument("--file", required=True)
+    usage_import.set_defaults(func=command_usage_import)
 
     quota = sub.add_parser("quota-check", help="Compare a proposed request against published limits and recorded usage")
     quota.add_argument("--provider", required=True)

@@ -9,6 +9,7 @@ from unittest.mock import patch
 
 from recommender.normalize import merge_route_evidence, parse_f24, parse_freeinference, parse_llmsfree, parse_modelsdev, parse_openrouter
 from recommender.benchmark import ingest_benchmarks, normalize_benchmark_record
+from recommender.telemetry import parse_host_usage_export
 from recommender.security import FetchResult, TRUSTED_PROVIDER_HOSTS
 from recommender.project import inspect_project
 from recommender.ranking import rank_routes
@@ -788,6 +789,68 @@ class UsageLedgerSafetyTests(unittest.TestCase):
                 summary = usage.usage_summary(1, "p", "m")
         self.assertEqual(summary["events"], 1)
         self.assertEqual(summary["total_tokens"], 30)
+
+
+class TelemetryIntakeTests(unittest.TestCase):
+    """Explicit host-export intake; no silent interception, no secret fields stored."""
+
+    def _event(self, **overrides):
+        from datetime import datetime, timedelta, timezone
+        event = {
+            "provider": "nvidia",
+            "model_id": "nvidia/coder",
+            "input_tokens": 100,
+            "output_tokens": 50,
+            "requests": 1,
+            "recorded_at": (datetime.now(timezone.utc) - timedelta(minutes=5)).isoformat(),
+        }
+        event.update(overrides)
+        return event
+
+    def test_valid_export_is_accepted(self):
+        result = parse_host_usage_export({"schema_version": 1, "events": [self._event()]})
+        self.assertEqual(result["event_count"], 1)
+        self.assertEqual(result["rejected_count"], 0)
+        self.assertEqual(result["events"][0]["recorded_by"], "host-export-intake")
+        self.assertIn("does not intercept", result["limitation"])
+
+    def test_invalid_events_are_rejected_without_being_stored(self):
+        result = parse_host_usage_export({"events": [
+            self._event(input_tokens=-1),
+            self._event(requests=0),
+            self._event(recorded_at="not-a-date"),
+            {"provider": "p"},
+        ]})
+        self.assertEqual(result["event_count"], 0)
+        self.assertEqual(result["rejected_count"], 4)
+
+    def test_secret_like_field_is_rejected(self):
+        result = parse_host_usage_export({"events": [self._event(api_key="super-secret")]})
+        self.assertEqual(result["event_count"], 0)
+        self.assertIn("api_key", result["rejected"][0]["reason"])
+        self.assertNotIn("super-secret", json.dumps(result))
+
+    def test_unsupported_schema_version_is_rejected(self):
+        with self.assertRaises(ValueError):
+            parse_host_usage_export({"schema_version": 99, "events": []})
+
+    def test_cli_import_writes_to_fixed_ledger(self):
+        from argparse import Namespace
+        from contextlib import redirect_stdout
+        from io import StringIO
+        import recommender.cli as cli
+        import recommender.usage as usage
+        with tempfile.TemporaryDirectory() as tmp:
+            cache = Path(tmp)
+            source = cache / "host-export.json"
+            source.write_text(json.dumps({"events": [self._event()]}), encoding="utf-8")
+            with patch.object(usage, "CACHE_DIR", cache), patch.object(usage, "LEDGER", cache / "usage-ledger.json"):
+                with redirect_stdout(StringIO()):
+                    code = cli.command_usage_import(Namespace(file=str(source)))
+                summary = usage.usage_summary(1, "nvidia", "nvidia/coder")
+        self.assertEqual(code, 0)
+        self.assertEqual(summary["events"], 1)
+        self.assertEqual(summary["total_tokens"], 150)
 
 
 if __name__ == "__main__":
