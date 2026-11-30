@@ -757,5 +757,38 @@ class CliContractTests(unittest.TestCase):
                 self.assertTrue(review.exists())
 
 
+class UsageLedgerSafetyTests(unittest.TestCase):
+    """Ledger IDs are data, not filesystem paths; malformed events are ignored."""
+
+    def test_provider_and_model_ids_are_data_not_paths(self):
+        import recommender.usage as usage
+        with tempfile.TemporaryDirectory() as tmp:
+            cache = Path(tmp)
+            with patch.object(usage, "CACHE_DIR", cache), patch.object(usage, "LEDGER", cache / "usage-ledger.json"):
+                event = usage.record_usage("../escape", "../../etc/passwd", 10, 20)
+            self.assertEqual(event["provider"], "../escape")
+            self.assertEqual(event["model_id"], "../../etc/passwd")
+            self.assertEqual(sorted(path.name for path in cache.iterdir()), ["usage-ledger.json"])
+
+    def test_summary_ignores_malformed_events(self):
+        import recommender.usage as usage
+        from datetime import datetime, timedelta, timezone
+        recent = (datetime.now(timezone.utc) - timedelta(hours=1)).isoformat()
+        with tempfile.TemporaryDirectory() as tmp:
+            ledger = Path(tmp) / "usage-ledger.json"
+            ledger.write_text(json.dumps({
+                "schema_version": 1,
+                "events": [
+                    {"provider": "p", "model_id": "m", "recorded_at": recent, "requests": 2,
+                     "input_tokens": 10, "output_tokens": 20, "total_tokens": 30},
+                    {"provider": "p", "model_id": "m", "recorded_at": "not-a-date"},
+                ],
+            }), encoding="utf-8")
+            with patch.object(usage, "LEDGER", ledger):
+                summary = usage.usage_summary(1, "p", "m")
+        self.assertEqual(summary["events"], 1)
+        self.assertEqual(summary["total_tokens"], 30)
+
+
 if __name__ == "__main__":
     unittest.main()
