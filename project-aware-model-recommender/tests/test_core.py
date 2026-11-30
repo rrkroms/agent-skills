@@ -42,6 +42,12 @@ class SecurityTests(unittest.TestCase):
             self.assertEqual(parsed.scheme, "https")
             self.assertIn(parsed.hostname, TRUSTED_SOURCE_HOSTS)
 
+    def test_source_registries_are_split_by_kind(self):
+        sources = load_sources()
+        self.assertEqual(len(sources), 17)
+        kinds = {source["kind"] for source in sources}
+        self.assertEqual(kinds, {"machine_catalogue", "reference_only", "benchmark_reference"})
+
 
 class NormalizationTests(unittest.TestCase):
     def test_freeinference_preserves_evidence_not_free_entitlement(self):

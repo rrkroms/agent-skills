@@ -58,7 +58,7 @@ py -3 "$SkillRoot\recommender_cli.py" sources
 py -3 "$SkillRoot\recommender_cli.py" refresh
 ```
 
-The engine fetches only fixed HTTPS feeds in `config/sources.json` whose hostnames are also compiled into `recommender/security.py`. Reference-only sources are listed but not fetched. Never add a user-provided URL to the source registry during a session.
+The engine fetches only fixed HTTPS feeds in `config/model-feeds.json` whose hostnames are also compiled into `recommender/security.py`. Reference-only sources (`config/reference-sources.json`) and benchmark references (`config/benchmark-sources.json`) are listed but not fetched. Never add a user-provided URL to a source registry during a session.
 
 ### 4. Recommend for the current project and agent
 

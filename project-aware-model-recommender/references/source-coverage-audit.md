@@ -4,12 +4,12 @@
 
 This audit was produced from the reviewed local configuration and documentation only:
 
-- `config/sources.json`
+- `config/model-feeds.json`, `config/reference-sources.json`, `config/benchmark-sources.json`
 - `references/source-registry.md`
 - `recommender/sources.py`, `recommender/normalize.py`, `recommender/security.py`
 - `schemas/`
 
-No live refresh, scraping, repository clone, package install or external code execution was performed. Fields not documented locally remain `unknown`; they must not be assumed from a website or dashboard. A URL in `config/sources.json` is never an authorization to fetch a new host: the hostname must also be compiled into `recommender/security.py`.
+No live refresh, scraping, repository clone, package install or external code execution was performed. Fields not documented locally remain `unknown`; they must not be assumed from a website or dashboard. A URL in any source registry is never an authorization to fetch a new host: the hostname must also be compiled into `recommender/security.py`.
 
 ## Machine-collected sources (active)
 

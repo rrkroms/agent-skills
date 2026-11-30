@@ -9,12 +9,20 @@ from .normalize import merge_route_evidence, normalize_source
 from .security import SafeFetcher
 
 PACKAGE_ROOT = Path(__file__).resolve().parent.parent
-SOURCE_FILE = PACKAGE_ROOT / "config" / "sources.json"
+CONFIG_ROOT = PACKAGE_ROOT / "config"
+SOURCE_FILES = (
+    CONFIG_ROOT / "model-feeds.json",
+    CONFIG_ROOT / "reference-sources.json",
+    CONFIG_ROOT / "benchmark-sources.json",
+)
 
 
 def load_sources() -> list[dict[str, Any]]:
-    data = json.loads(SOURCE_FILE.read_text(encoding="utf-8"))
-    return data["sources"]
+    sources: list[dict[str, Any]] = []
+    for path in SOURCE_FILES:
+        data = json.loads(path.read_text(encoding="utf-8"))
+        sources.extend(data["sources"])
+    return sources
 
 
 def collect_sources(source_ids: list[str] | None = None) -> dict[str, Any]:

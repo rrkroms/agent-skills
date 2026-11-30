@@ -37,7 +37,7 @@ py -3 .\recommender_cli.py refresh
 py -3 .\recommender_cli.py recommend --project "C:\path\to\your\project" --agent opencode --free-evidence strict
 ```
 
-`refresh` contacts only the fixed machine endpoints in `config/sources.json`. It does not download source code or run external content. Catalogue and probe caches are written under `%LOCALAPPDATA%\ProjectAwareModelRecommender` on Windows, or `~/.cache/ProjectAwareModelRecommender` elsewhere.
+`refresh` contacts only the fixed machine endpoints in `config/model-feeds.json`. Reference-only and benchmark sources live in `config/reference-sources.json` and `config/benchmark-sources.json`; they are listed but never fetched. It does not download source code or run external content. Catalogue and probe caches are written under `%LOCALAPPDATA%\ProjectAwareModelRecommender` on Windows, or `~/.cache/ProjectAwareModelRecommender` elsewhere.
 
 ## Commands
 

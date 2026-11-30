@@ -1,6 +1,6 @@
 # Source Registry Notes
 
-See `references/source-coverage-audit.md` for the full coverage matrix and source-promotion criteria.
+Registries: `config/model-feeds.json` (fetched), `config/reference-sources.json` and `config/benchmark-sources.json` (listed only). See `references/source-coverage-audit.md` for the full coverage matrix and source-promotion criteria.
 
 Machine-readable feeds currently registered:
 
