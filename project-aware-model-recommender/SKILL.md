@@ -22,7 +22,7 @@ Use this skill when the user asks to find the best free model/provider for the c
 
 ## Scope and limitations
 
-- V1 has an implemented OpenCode adapter. OpenClaude and Anthropic Claude Code are recorded as future adapters; do not claim they are fully integrated yet.
+- V1 has an implemented OpenCode adapter. OpenClaude and Anthropic Claude Code have review-only configuration fragment generation; do not claim host-native integration is implemented.
 - A project marker is not proof of the active agent process. Ask the user to specify the agent when detection is ambiguous.
 - The engine reads filenames and file metadata, plus a small allowlist of dependency manifests. It does not read source-code bodies or execute project code.
 - Project-size token figures are rough byte-based estimates, not tokenizer counts.
@@ -33,7 +33,7 @@ Use this skill when the user asks to find the best free model/provider for the c
 
 ### 1. Identify the target agent
 
-Ask or infer from project markers, but distinguish a project marker from the active runtime. Supported target labels are `opencode`, `openclaude`, and `claude-code`. For V1, only OpenCode config generation is implemented.
+Ask or infer from project markers, but distinguish a project marker from the active runtime. Supported target labels are `opencode`, `openclaude`, and `claude-code`. For V1, OpenCode config generation and review-only fragments for the other agents are implemented; no active agent configuration is written.
 
 ### 2. Inspect project requirements safely
 

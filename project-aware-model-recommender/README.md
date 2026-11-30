@@ -53,6 +53,7 @@ usage report [--days {1,7,30}] [--provider ID] [--model-id ID]
 usage import --file HOST_EXPORT_JSON
 probe --provider ID --model-id ID --confirm-request
 render-opencode --provider ID --model-id ID --out REVIEW_FILE [--alias ALIAS]
+render-agent --agent {openclaude,claude-code} --provider ID --model-id ID --out REVIEW_FILE [--alias ALIAS]
 quota-check --provider ID --model-id ID --input-tokens N --output-tokens N
 benchmark ingest --file LOCAL_JSON [--out REPORT_FILE]
 cache-info
@@ -99,7 +100,7 @@ The skill does not change `opencode.json`, add API keys, install dependencies, o
 - F24's public `/v1/models` index is treated as discovery evidence; it does not alone provide an exact direct provider endpoint or key requirements.
 - The Free Coding Models project is recorded as a reference/overlap candidate. V1 does not install or import its code; assess its data/API interfaces before choosing any reuse.
 - NVIDIA Build, Hugging Face and Google pricing pages are references in V1; no undocumented scraping is attempted.
-- OpenClaude and Claude Code adapters are not implemented. Claude Code cannot be assumed compatible with arbitrary OpenAI-only endpoints.
+- OpenClaude and Claude Code have review-only fragment generation via `render-agent`; they do not write active config, and host-native compatibility is not verified. Claude Code cannot be assumed compatible with arbitrary OpenAI-only endpoints.
 - Benchmark links are registered, but scores are not scraped. The V1 rank is a transparent evidence/compatibility screen, not a benchmark leaderboard.
 - FreeInference records without an exact API model ID are retained for discovery but cannot be recommended as directly configurable routes.
 - Project size uses file bytes/4 as an approximation. It is not tokenizer output or live context inspection. Full-project size is an upper-bound hint, not a claim that every file must fit into one request.

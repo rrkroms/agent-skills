@@ -853,5 +853,73 @@ class TelemetryIntakeTests(unittest.TestCase):
         self.assertEqual(summary["total_tokens"], 150)
 
 
+class AgentAdapterTests(unittest.TestCase):
+    """Review-only OpenClaude / Claude Code fragments; no active config writes."""
+
+    def _provider(self):
+        return {
+            "name": "NVIDIA",
+            "base_url": "https://integrate.api.nvidia.com/v1",
+            "key_env": "NVIDIA_API_KEY",
+            "protocol": "openai-chat-completions",
+            "opencode_package": "@ai-sdk/openai",
+        }
+
+    def _route(self):
+        return {
+            "model_id": "nvidia/coder",
+            "model_name": "Coder",
+            "api_protocol": "openai-chat-completions",
+            "context_tokens": 65536,
+            "context_scope": "route",
+            "tool_call": True,
+            "tool_call_scope": "route",
+            "candidate_base_url": "https://integrate.api.nvidia.com/v1",
+        }
+
+    def _render(self, agent):
+        import recommender.adapters as adapters
+        with patch.object(adapters, "load_provider_config", return_value={"nvidia": self._provider()}), \
+             patch.object(adapters, "find_provider_route", return_value=self._route()), \
+             patch.object(adapters, "_strict_free_claim", return_value=True):
+            return adapters.render_agent_fragment(agent, "nvidia", "nvidia/coder")
+
+    def test_openclaude_fragment_is_review_only_with_reviewed_endpoint(self):
+        fragment = self._render("openclaude")
+        self.assertEqual(fragment["status"], "review-only")
+        self.assertEqual(fragment["provider"]["base_url"], "https://integrate.api.nvidia.com/v1")
+        self.assertEqual(fragment["provider"]["key_env"], "NVIDIA_API_KEY")
+        self.assertNotIn("settings.json", json.dumps(fragment))
+
+    def test_claude_code_rejects_openai_only_route(self):
+        with self.assertRaises(ValueError):
+            self._render("claude-code")
+
+    def test_unsupported_agent_rejected(self):
+        with self.assertRaises(ValueError):
+            self._render("gemini")
+
+    def test_cli_refuses_active_config_name_and_writes_review_file(self):
+        from argparse import Namespace
+        from datetime import datetime, timezone
+        import recommender.cli as cli
+        with tempfile.TemporaryDirectory() as tmp:
+            cache = Path(tmp)
+            report = {"probes": [{
+                "provider_id": "nvidia", "model_id": "nvidia/coder", "status": "passed",
+                "checked_at": datetime.now(timezone.utc).isoformat(),
+            }]}
+            (cache / "probe-results.json").write_text(json.dumps(report), encoding="utf-8")
+            with patch.object(cli, "CACHE_DIR", cache), patch.object(cli, "render_agent_fragment", return_value={"status": "review-only"}):
+                with self.assertRaises(ValueError):
+                    cli.command_render_agent(Namespace(agent="openclaude", provider="nvidia", model_id="nvidia/coder", alias=None, out=str(cache / "settings.json")))
+                review = cache / "openclaude-fragment.review.json"
+                self.assertEqual(
+                    cli.command_render_agent(Namespace(agent="openclaude", provider="nvidia", model_id="nvidia/coder", alias=None, out=str(review))),
+                    0,
+                )
+                self.assertTrue(review.exists())
+
+
 if __name__ == "__main__":
     unittest.main()

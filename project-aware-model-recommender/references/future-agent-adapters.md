@@ -12,6 +12,8 @@ Claude Code is a separate host. Do not treat a generic OpenAI Chat Completions e
 
 V1 provides explicit host-export usage intake via `usage import` (`recommender/telemetry.py`). It is the supported intake boundary: a future host plugin may export usage events, but the engine never intercepts traffic or reads hidden session stores by itself.
 
+V1 also generates review-only configuration fragments for OpenClaude and Claude Code via `render-agent` (`recommender/adapters.py`). These fragments reuse strict free-evidence and probe gates, never modify active configuration, and do not prove host-native tool calling, streaming or multimodal support. Audit the installed host version's schema before any manual merge.
+
 Each adapter should expose:
 
 - runtime/project detection with confidence and ambiguity;

@@ -11,6 +11,7 @@ from typing import Any
 from . import __version__
 from .project import inspect_project
 from .benchmark import ingest_benchmarks
+from .adapters import render_agent_fragment
 from .telemetry import parse_host_usage_export
 from .providers import CACHE_DIR, load_catalog, probe_openai_route, render_opencode_fragment
 from .ranking import rank_routes
@@ -194,6 +195,36 @@ def command_render_opencode(args: argparse.Namespace) -> int:
     return 0
 
 
+def command_render_agent(args: argparse.Namespace) -> int:
+    from datetime import timedelta
+    fragment = render_agent_fragment(args.agent, args.provider, args.model_id, args.alias)
+    probe_file = CACHE_DIR / "probe-results.json"
+    probes = json.loads(probe_file.read_text(encoding="utf-8")) if probe_file.exists() else {"probes": []}
+    now = datetime.now(timezone.utc)
+    passed = False
+    for probe in probes.get("probes", []):
+        if probe.get("provider_id") != args.provider or probe.get("model_id") != args.model_id or probe.get("status") != "passed":
+            continue
+        try:
+            checked = datetime.fromisoformat(str(probe.get("checked_at")).replace("Z", "+00:00"))
+        except ValueError:
+            continue
+        if checked.tzinfo is None:
+            checked = checked.replace(tzinfo=timezone.utc)
+        if timedelta(minutes=-5) <= now - checked.astimezone(timezone.utc) <= timedelta(minutes=30):
+            passed = True
+            break
+    if not passed:
+        raise ValueError("No successful probe exists for this exact provider/model pair within the last 30 minutes. Run a new confirmed probe first.")
+    output = Path(args.out).expanduser().resolve()
+    if output.name.lower() in {"opencode.json", "opencode.jsonc", "settings.json", "claude.json"}:
+        raise ValueError("Output must be a separate review file, not an active agent configuration")
+    _write_json(output, fragment)
+    print(f"Review-only {args.agent} config fragment written to: {output}")
+    print("No active agent configuration was modified. Merge manually after reviewing the host schema and backing up.")
+    return 0
+
+
 def command_usage_import(args: argparse.Namespace) -> int:
     path = Path(args.file).expanduser().resolve()
     data = json.loads(path.read_text(encoding="utf-8"))
@@ -320,6 +351,14 @@ def build_parser() -> argparse.ArgumentParser:
     render.add_argument("--alias")
     render.add_argument("--out", required=True)
     render.set_defaults(func=command_render_opencode)
+
+    render_agent = sub.add_parser("render-agent", help="Write a review-only OpenClaude or Claude Code fragment after a passing probe")
+    render_agent.add_argument("--agent", required=True, choices=["openclaude", "claude-code"])
+    render_agent.add_argument("--provider", required=True, choices=["openrouter", "nvidia", "google-gemini", "groq", "cerebras", "sambanova", "zai", "cohere"])
+    render_agent.add_argument("--model-id", required=True)
+    render_agent.add_argument("--alias")
+    render_agent.add_argument("--out", required=True)
+    render_agent.set_defaults(func=command_render_agent)
 
     benchmark = sub.add_parser("benchmark", help="Validate user-supplied benchmark provenance data (no scraping)")
     benchmark_sub = benchmark.add_subparsers(dest="benchmark_action", required=True)
