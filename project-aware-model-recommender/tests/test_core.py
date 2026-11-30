@@ -712,5 +712,19 @@ class FreeRouteEvidenceTests(unittest.TestCase):
         self.assertEqual(self._rank(route), [])
 
 
+class CliContractTests(unittest.TestCase):
+    def test_version_flag_matches_package_version(self):
+        from contextlib import redirect_stdout
+        from io import StringIO
+        from recommender import __version__
+        from recommender.cli import build_parser
+        with redirect_stdout(StringIO()) as output:
+            with self.assertRaises(SystemExit) as caught:
+                build_parser().parse_args(["--version"])
+        self.assertEqual(caught.exception.code, 0)
+        self.assertIn(__version__, output.getvalue())
+        self.assertEqual(__version__, "0.1.0")
+
+
 if __name__ == "__main__":
     unittest.main()

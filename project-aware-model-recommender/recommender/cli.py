@@ -8,6 +8,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
+from . import __version__
 from .project import inspect_project
 from .benchmark import ingest_benchmarks
 from .providers import CACHE_DIR, load_catalog, probe_openai_route, render_opencode_fragment
@@ -273,6 +274,7 @@ def build_parser() -> argparse.ArgumentParser:
         prog="project-aware-model-recommender",
         description="Read-only discovery and evidence-based free-model compatibility screening.",
     )
+    parser.add_argument("--version", action="version", version=f"%(prog)s {__version__}")
     sub = parser.add_subparsers(dest="command", required=True)
     sub.add_parser("sources", help="List registered discovery and benchmark sources")
 
