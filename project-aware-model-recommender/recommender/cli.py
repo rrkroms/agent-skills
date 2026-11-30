@@ -12,6 +12,7 @@ from . import __version__
 from .project import inspect_project
 from .benchmark import ingest_benchmarks
 from .adapters import render_agent_fragment
+from .harness import harness_recommendation
 from .router import build_failover_plan
 from .telemetry import parse_context_snapshot, parse_host_usage_export
 from .providers import CACHE_DIR, load_catalog, probe_openai_route, render_opencode_fragment
@@ -236,6 +237,15 @@ def command_usage_import(args: argparse.Namespace) -> int:
     return 0 if result["event_count"] else 1
 
 
+def command_harness_info(args: argparse.Namespace) -> int:
+    recommendation = harness_recommendation(args.harness, args.version)
+    print(json.dumps(recommendation, indent=2, ensure_ascii=False))
+    if not args.version:
+        print("\nAsk the running agent harness for its installed version, then re-run with --version.")
+        return 2
+    return 0
+
+
 def command_context_snapshot(args: argparse.Namespace) -> int:
     path = Path(args.file).expanduser().resolve()
     data = json.loads(path.read_text(encoding="utf-8"))
@@ -387,6 +397,13 @@ def build_parser() -> argparse.ArgumentParser:
     render_agent.add_argument("--alias")
     render_agent.add_argument("--out", required=True)
     render_agent.set_defaults(func=command_render_agent)
+
+    harness = sub.add_parser("harness", help="Version-aware harness adapter recommendation")
+    harness_sub = harness.add_subparsers(dest="harness_action", required=True)
+    harness_info = harness_sub.add_parser("info", help="Select a reviewed adapter for the caller-supplied harness version")
+    harness_info.add_argument("--harness", required=True, choices=["opencode", "openclaude", "claude-code"])
+    harness_info.add_argument("--version", help="Version reported by the running agent harness; ask the agent, do not infer")
+    harness_info.set_defaults(func=command_harness_info)
 
     context_snapshot = sub.add_parser("context-snapshot", help="Validate an explicitly supplied context snapshot")
     context_snapshot.add_argument("--file", required=True)

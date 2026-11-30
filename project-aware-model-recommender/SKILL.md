@@ -35,6 +35,8 @@ Use this skill when the user asks to find the best free model/provider for the c
 
 Ask or infer from project markers, but distinguish a project marker from the active runtime. Supported target labels are `opencode`, `openclaude`, and `claude-code`. For V1, OpenCode config generation and review-only fragments for the other agents are implemented; no active agent configuration is written.
 
+Ask the running agent for its **harness version** and run `harness info --harness <label> --version <version>` to select the reviewed adapter pattern and its official source links. If the version is unknown or unsupported, do not guess a config pattern. The host agent must never modify its own configuration; all config changes are review-only and applied manually by the user.
+
 ### 2. Inspect project requirements safely
 
 Set the installed skill root path first, for example the shared Agent Skills directory or the global OpenCode skill directory:

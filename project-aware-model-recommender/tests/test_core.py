@@ -1008,5 +1008,47 @@ class RouterPlanTests(unittest.TestCase):
         self.assertEqual(code, 0)
 
 
+class HarnessAdapterTests(unittest.TestCase):
+    """Version-aware harness recommendation; caller supplies version; agent never writes config."""
+
+    def test_v2_version_selects_v2_adapter(self):
+        from recommender.harness import harness_recommendation
+        result = harness_recommendation("opencode", "2.4.2")
+        self.assertEqual(result["selected_adapter"]["id"], "opencode-v2")
+        self.assertEqual(result["config_owner"], "user")
+        self.assertTrue(result["agent_must_not_modify_config"])
+        self.assertEqual(len(result["official_sources"]), 3)
+
+    def test_v1_version_selects_v1_adapter(self):
+        from recommender.harness import harness_recommendation
+        result = harness_recommendation("opencode", "1.18.35")
+        self.assertEqual(result["selected_adapter"]["id"], "opencode-v1")
+
+    def test_unknown_version_has_no_adapter_and_warns(self):
+        from recommender.harness import harness_recommendation
+        result = harness_recommendation("opencode", "0.9.0")
+        self.assertIsNone(result["selected_adapter"])
+        self.assertTrue(any("No reviewed adapter" in warning for warning in result["warnings"]))
+
+    def test_unknown_harness_rejected(self):
+        from recommender.harness import harness_recommendation
+        with self.assertRaises(ValueError):
+            harness_recommendation("gemini-cli", "1.0.0")
+
+    def test_cli_asks_for_version_when_missing(self):
+        from argparse import Namespace
+        from contextlib import redirect_stdout
+        from io import StringIO
+        import recommender.cli as cli
+        with redirect_stdout(StringIO()) as output:
+            code = cli.command_harness_info(Namespace(harness="opencode", version=None))
+        self.assertEqual(code, 2)
+        self.assertIn("Ask the running agent harness", output.getvalue())
+        with redirect_stdout(StringIO()) as output:
+            code = cli.command_harness_info(Namespace(harness="opencode", version="2.4.2"))
+        self.assertEqual(code, 0)
+        self.assertIn("opencode-v2", output.getvalue())
+
+
 if __name__ == "__main__":
     unittest.main()

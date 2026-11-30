@@ -44,6 +44,7 @@ py -3 .\recommender_cli.py recommend --project "C:\path\to\your\project" --agent
 ```text
 --version
 sources
+harness info --harness {opencode,openclaude,claude-code} [--version VERSION]
 refresh [--source SOURCE_ID ...]
 profile [--project PATH] [--out FILE]
 recommend --project PATH --agent {auto,opencode,openclaude,claude-code} [--free-evidence {strict,claims}] [--allow-unknown-tools] [--allow-unknown-protocol]
@@ -87,6 +88,12 @@ A provider API probe checks reachability and an exact harmless completion marker
 `router plan` proposes a bounded failover order from candidates that already passed the cached evidence/compatibility screen. It performs no network calls, launches no processes, and never switches a host model automatically. A plan does not prove current availability, free entitlement, remaining quota or host-native tool calling; re-check evidence before use.
 
 `context-snapshot` validates a caller-supplied token snapshot from a local JSON file. It never reads hidden conversation stores, session databases or provider requests; the counts remain caller estimates, not tokenizer output or a live context reading.
+
+## Harness version and configuration ownership
+
+`harness info` selects a reviewed adapter pattern from `config/harness-adapters.json` using the harness ID and the **version supplied by the caller** (ask the running agent; the engine never executes shell commands or scrapes a website to detect it). Each entry lists official source links for human review. No adapter match means the version is unsupported — consult the official sources manually.
+
+**The host agent must not modify its own configuration.** The output is a recommendation for the user, who reviews, backs up and applies any change manually. The skill only produces review-only fragments.
 
 ## Security boundary
 

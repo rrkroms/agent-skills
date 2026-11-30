@@ -8,6 +8,10 @@ OpenClaude means the Gitlawb/OpenClaude project, not Anthropic Claude Code. Befo
 
 Claude Code is a separate host. Do not treat a generic OpenAI Chat Completions endpoint as compatible. The adapter must accept only protocols and provider arrangements explicitly supported by the current Claude Code documentation/provider terms. Reject unsupported non-Claude model routes rather than trying to fake Anthropic compatibility.
 
+## Version-aware adapter registry
+
+`config/harness-adapters.json` maps each harness ID and version range to a reviewed adapter template and a list of **official source links** (config schema, provider docs, settings docs). The caller supplies the installed version — the engine does not run shell commands or scrape sites to detect it. These links are for human review; the engine does not fetch or auto-apply them. Config ownership stays with the user; the host agent must never rewrite its own configuration.
+
 ## Common adapter contract
 
 V1 provides explicit host-export usage intake via `usage import` (`recommender/telemetry.py`). It is the supported intake boundary: a future host plugin may export usage events, but the engine never intercepts traffic or reads hidden session stores by itself.
