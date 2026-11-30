@@ -636,5 +636,81 @@ class SecurityVerificationTests(unittest.TestCase):
                     self.assertNotIn(node.func.id, banned_calls, f"banned call in {path.name}")
 
 
+class FreeRouteEvidenceTests(unittest.TestCase):
+    """Strict-free acceptance must fail closed on stale, conflicting or mismatched evidence."""
+
+    def _strict_route(self, **overrides):
+        from datetime import datetime, timedelta, timezone
+        recent = (datetime.now(timezone.utc) - timedelta(hours=1)).isoformat()
+        route = {
+            "source_id": "f24-sales",
+            "free_evidence_level": "third-party-live-unfunded-test-claim",
+            "free_classification": "source-tested-free-route",
+            "route_status": "active",
+            "provider_key": "nvidia",
+            "candidate_base_url": "https://integrate.api.nvidia.com/v1",
+            "model_id": "nvidia/coder",
+            "model_name": "Coder",
+            "provider_name": "NVIDIA",
+            "source_claimed_verified_at": recent,
+            "api_protocol": "openai-chat-completions",
+            "tool_call": True,
+            "tool_call_scope": "route",
+            "context_tokens": 65536,
+            "context_scope": "route",
+            "no_card_required": True,
+        }
+        route.update(overrides)
+        return route
+
+    def _rank(self, route):
+        return rank_routes([route], {"approx_tokens_from_bytes": 1000}, agent="opencode", free_evidence="strict")
+
+    def test_baseline_strict_route_is_accepted_as_provisional(self):
+        ranked = self._rank(self._strict_route())
+        self.assertEqual(len(ranked), 1)
+        self.assertEqual(ranked[0]["recommendation_status"], "provisional")
+        self.assertNotEqual(ranked[0].get("free_entitlement_verified"), True)
+
+    def test_stale_route_is_excluded(self):
+        self.assertEqual(self._rank(self._strict_route(stale=True)), [])
+
+    def test_status_conflict_is_excluded(self):
+        self.assertEqual(self._rank(self._strict_route(free_status_conflict=True)), [])
+
+    def test_future_dated_evidence_is_excluded(self):
+        from datetime import datetime, timedelta, timezone
+        future = (datetime.now(timezone.utc) + timedelta(hours=2)).isoformat()
+        self.assertEqual(self._rank(self._strict_route(source_claimed_verified_at=future)), [])
+
+    def test_expired_f24_claim_is_excluded(self):
+        from datetime import datetime, timedelta, timezone
+        old = (datetime.now(timezone.utc) - timedelta(hours=40)).isoformat()
+        self.assertEqual(self._rank(self._strict_route(source_claimed_verified_at=old)), [])
+
+    def test_missing_exact_model_id_is_excluded(self):
+        route = self._strict_route()
+        del route["model_id"]
+        self.assertEqual(self._rank(route), [])
+
+    def test_zero_price_catalogue_only_is_not_strictly_free(self):
+        route = self._strict_route(
+            free_evidence_level="public-catalogue-only",
+            free_classification="free",
+            price=0,
+        )
+        self.assertEqual(self._rank(route), [])
+
+    def test_verified_claim_requires_verified_provider(self):
+        route = self._strict_route(
+            source_id="llms-free",
+            free_evidence_level="third-party-verified-claim",
+            free_classification="free-tier",
+            provider_status="unverified",
+            source_claimed_verified_at=self._strict_route()["source_claimed_verified_at"],
+        )
+        self.assertEqual(self._rank(route), [])
+
+
 if __name__ == "__main__":
     unittest.main()
