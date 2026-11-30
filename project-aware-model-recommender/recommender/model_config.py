@@ -161,6 +161,7 @@ def render_model_config(
     agent_name: str | None,
     models_data: Any,
     supplied_config: Any = None,
+    official_sources: list[str] | None = None,
 ) -> dict[str, Any]:
     """Return a review-only configuration document for the user to apply."""
     targets = load_targets()
@@ -169,10 +170,12 @@ def render_model_config(
         raise ValueError(f"Unsupported config target: {target}")
     if target_info.get("agent_name_required") and not agent_name:
         raise ValueError(f"Target {target} requires --agent-name")
-    recommendation = harness_recommendation(harness, version)
+    recommendation = harness_recommendation(harness, version, official_sources)
     adapter = recommendation["selected_adapter"]
     models = validate_model_descriptors(models_data)
     warnings = list(recommendation["warnings"])
+    if adapter is None:
+        warnings.append("Harness adapter is unverified; the rendered fragment is generic and must be reviewed against official docs.")
     fragments: list[dict[str, Any]] = []
     if adapter and adapter.get("template") == "opencode-v2-review-fragment":
         fragments.append({
@@ -208,6 +211,7 @@ def render_model_config(
         "schema_version": 1,
         "status": "review-only",
         "harness": harness,
+        "harness_status": recommendation["status"],
         "harness_version": version,
         "selected_adapter": adapter,
         "official_sources": recommendation["official_sources"],

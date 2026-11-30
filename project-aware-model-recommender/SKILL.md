@@ -35,7 +35,7 @@ Use this skill when the user asks to find the best free model/provider for the c
 
 Ask or infer from project markers, but distinguish a project marker from the active runtime. Supported target labels are `opencode`, `openclaude`, and `claude-code`. For V1, OpenCode config generation and review-only fragments for the other agents are implemented; no active agent configuration is written.
 
-Ask the running agent for its **harness version** and run `harness info --harness <label> --version <version>` to select the reviewed adapter pattern and its official source links. If the version is unknown or unsupported, do not guess a config pattern. The host agent must never modify its own configuration; all config changes are review-only and applied manually by the user.
+Ask the running agent for its **harness ID and version** and run `harness info --harness <id> --version <version>` to select a reviewed adapter pattern and official source links. Any harness ID is accepted; an unknown harness yields an explicitly unverified, review-only result — never invent a pattern. The host agent must never modify its own configuration; all config changes are review-only and applied manually by the user.
 
 For actual config preparation, ask the user for their target scope (harness global/project, a specific agent, or a new agent) and which model roles they want, then run `model config`. It renders review-only fragments from the user's preference and agent-supplied data.
 

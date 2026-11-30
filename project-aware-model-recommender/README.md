@@ -44,8 +44,8 @@ py -3 .\recommender_cli.py recommend --project "C:\path\to\your\project" --agent
 ```text
 --version
 sources
-harness info --harness {opencode,openclaude,claude-code} [--version VERSION]
-model config --harness ID --version V --target TARGET --models-file FILE --out REVIEW_FILE [--agent-name NAME] [--config-file FILE]
+harness info --harness ID [--version VERSION] [--official-sources URL]...
+model config --harness ID --version V --target TARGET --models-file FILE --out REVIEW_FILE [--agent-name NAME] [--config-file FILE] [--official-sources URL]...
 refresh [--source SOURCE_ID ...]
 profile [--project PATH] [--out FILE]
 recommend --project PATH --agent {auto,opencode,openclaude,claude-code} [--free-evidence {strict,claims}] [--allow-unknown-tools] [--allow-unknown-protocol] [--quality-file FILE]
@@ -93,7 +93,7 @@ A provider API probe checks reachability and an exact harmless completion marker
 
 ## Harness version and configuration ownership
 
-`harness info` selects a reviewed adapter pattern from `config/harness-adapters.json` using the harness ID and the **version supplied by the caller** (ask the running agent; the engine never executes shell commands or scrapes a website to detect it). Each entry lists official source links for human review. No adapter match means the version is unsupported — consult the official sources manually.
+`harness info` accepts **any harness ID supplied by the agent** — the CLI does not hardcode a supported list. A known harness selects its version-matched adapter and official source links from `config/harness-adapters.json`. An unknown harness returns `status: unverified-harness` with a generic review-only result instead of an error; supply `--official-sources` (repeatable) to attach official URLs as caller data. The engine does not fetch or execute those links.
 
 **The host agent must not modify its own configuration.** The output is a recommendation for the user, who reviews, backs up and applies any change manually. The skill only produces review-only fragments.
 
@@ -108,7 +108,9 @@ A provider API probe checks reachability and an exact harmless completion marker
 - `--target`: `harness-global`, `harness-project`, `agent-global`, `agent-project`, or `new-agent` (the last three require `--agent-name`). Targets and typical paths are in `config/config-targets.json`.
 - `--models-file`: a JSON list of `{provider, model_id, role}` entries. Roles: `primary`, `small`, `subagent`, `reasoning` — multiple models are supported.
 - `--config-file`: optional agent-supplied config, read as **untrusted data** and reviewed for shape differences against the selected adapter.
+- `--harness`: any harness ID reported by the agent; no hardcoded CLI list. Unknown harnesses produce a generic review-only fragment with loud warnings.
 - `--version`: supplied by the running agent; the engine never detects it via shell commands.
+- `--official-sources`: repeatable caller-supplied official URLs, treated as data (never fetched or executed).
 
 Output is a review-only document with exact fragments, official source links, warnings, and `user_action`. The host agent must never write its own config; the user applies changes manually after backup.
 

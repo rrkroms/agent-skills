@@ -1036,10 +1036,19 @@ class HarnessAdapterTests(unittest.TestCase):
         self.assertIsNone(result["selected_adapter"])
         self.assertTrue(any("No reviewed adapter" in warning for warning in result["warnings"]))
 
-    def test_unknown_harness_rejected(self):
+    def test_unknown_harness_is_unverified_not_rejected(self):
         from recommender.harness import harness_recommendation
-        with self.assertRaises(ValueError):
-            harness_recommendation("gemini-cli", "1.0.0")
+        result = harness_recommendation("some-new-harness", "1.0.0")
+        self.assertEqual(result["status"], "unverified-harness")
+        self.assertIsNone(result["selected_adapter"])
+        self.assertTrue(any("No reviewed adapter entry" in warning for warning in result["warnings"]))
+        self.assertTrue(result["agent_must_not_modify_config"])
+
+    def test_caller_supplied_official_sources_are_reported(self):
+        from recommender.harness import harness_recommendation
+        result = harness_recommendation("some-new-harness", "1.0.0", ["https://example.org/docs"])
+        self.assertEqual(result["official_sources"][0]["url"], "https://example.org/docs")
+        self.assertEqual(result["official_sources"][0]["kind"], "caller-supplied-reference")
 
     def test_cli_asks_for_version_when_missing(self):
         from argparse import Namespace
@@ -1047,11 +1056,11 @@ class HarnessAdapterTests(unittest.TestCase):
         from io import StringIO
         import recommender.cli as cli
         with redirect_stdout(StringIO()) as output:
-            code = cli.command_harness_info(Namespace(harness="opencode", version=None))
+            code = cli.command_harness_info(Namespace(harness="opencode", version=None, official_sources=[]))
         self.assertEqual(code, 2)
         self.assertIn("Ask the running agent harness", output.getvalue())
         with redirect_stdout(StringIO()) as output:
-            code = cli.command_harness_info(Namespace(harness="opencode", version="2.4.2"))
+            code = cli.command_harness_info(Namespace(harness="opencode", version="2.4.2", official_sources=[]))
         self.assertEqual(code, 0)
         self.assertIn("opencode-v2", output.getvalue())
 
@@ -1234,12 +1243,33 @@ class ModelConfigTests(unittest.TestCase):
             with patch.object(model_config, "find_provider_route", return_value={}):
                 args = Namespace(harness="opencode", version="2.4.2", target="harness-global",
                                  agent_name=None, models_file=str(models), config_file=None,
-                                 out=str(root / "opencode.json"))
+                                 official_sources=[], out=str(root / "opencode.json"))
                 with self.assertRaises(ValueError):
                     cli.command_model_config(args)
                 args.out = str(root / "model-config.review.json")
                 self.assertEqual(cli.command_model_config(args), 0)
                 self.assertTrue((root / "model-config.review.json").exists())
+
+    def test_unknown_harness_produces_generic_review_fragment(self):
+        from recommender import model_config
+        from recommender.model_config import render_model_config
+        with patch.object(model_config, "find_provider_route", return_value={}):
+            document = render_model_config(
+                "brand-new-harness", "1.0.0", "harness-global", None,
+                self._models(("vendor/coder", "primary")), None,
+                ["https://example.org/docs"],
+            )
+        self.assertEqual(document["harness_status"], "unverified-harness")
+        self.assertEqual(document["fragments"][0]["format"], "generic-review-fragment")
+        self.assertTrue(any("unverified" in warning.lower() for warning in document["warnings"]))
+        self.assertEqual(document["official_sources"][0]["url"], "https://example.org/docs")
+
+    def test_parser_accepts_any_harness_id(self):
+        from recommender.cli import build_parser
+        args = build_parser().parse_args([
+            "harness", "info", "--harness", "brand-new-harness", "--version", "1.0.0",
+        ])
+        self.assertEqual(args.harness, "brand-new-harness")
 
 
 if __name__ == "__main__":

@@ -55,13 +55,43 @@ def _matches_range(version: str, range_text: str) -> bool:
     return True
 
 
-def harness_recommendation(harness: str, version: str | None) -> dict[str, Any]:
-    """Select the reviewed adapter pattern for the caller-supplied version."""
+def harness_recommendation(
+    harness: str,
+    version: str | None,
+    official_sources: list[str] | None = None,
+) -> dict[str, Any]:
+    """Select a reviewed adapter, or return an explicit unverified review result.
+
+    The harness ID and version are supplied by the caller. An unknown harness is
+    not an error: the skill never hard-limits which harnesses may be described.
+    """
     registry = load_harness_registry()
     entry = registry["harnesses"].get(harness)
-    if not entry:
-        raise ValueError(f"Unknown harness: {harness}")
+    supplied_sources = []
+    for url in official_sources or []:
+        if isinstance(url, str) and url.strip():
+            supplied_sources.append({
+                "id": f"supplied-{len(supplied_sources) + 1}",
+                "url": url.strip(),
+                "kind": "caller-supplied-reference",
+                "purpose": "Caller-supplied official source; verify before use.",
+            })
     warnings: list[str] = []
+    if entry is None:
+        warnings.append(f"No reviewed adapter entry for harness '{harness}'. Output is unverified; add a registry entry or supply official sources.")
+        return {
+            "harness": harness,
+            "display_name": harness,
+            "supplied_version": version,
+            "selected_adapter": None,
+            "official_sources": supplied_sources,
+            "version_request": "Ask the running agent for its harness version and config shape.",
+            "config_owner": registry.get("config_owner", "user"),
+            "agent_must_not_modify_config": registry.get("agent_must_not_modify_config", True),
+            "user_action": USER_ACTION,
+            "warnings": warnings,
+            "status": "unverified-harness",
+        }
     adapter = None
     if not version:
         warnings.append("No harness version supplied; no adapter pattern can be selected.")
@@ -72,15 +102,17 @@ def harness_recommendation(harness: str, version: str | None) -> dict[str, Any]:
                 break
         if adapter is None:
             warnings.append(f"No reviewed adapter covers harness version {version}; consult the official sources manually.")
+    sources = list(entry.get("official_sources", [])) + supplied_sources
     return {
         "harness": harness,
         "display_name": entry.get("display_name", harness),
         "supplied_version": version,
         "selected_adapter": adapter,
-        "official_sources": list(entry.get("official_sources", [])),
+        "official_sources": sources,
         "version_request": entry.get("version_request", "Ask the running agent for its installed version."),
         "config_owner": registry.get("config_owner", "user"),
         "agent_must_not_modify_config": registry.get("agent_must_not_modify_config", True),
         "user_action": USER_ACTION,
         "warnings": warnings,
+        "status": "reviewed-adapter" if adapter else "unknown-version",
     }

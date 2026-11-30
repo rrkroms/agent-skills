@@ -274,7 +274,8 @@ def command_model_config(args: argparse.Namespace) -> int:
     if args.config_file:
         supplied = json.loads(Path(args.config_file).expanduser().resolve().read_text(encoding="utf-8"))
     document = render_model_config(
-        args.harness, args.version, args.target, args.agent_name, models_data, supplied
+        args.harness, args.version, args.target, args.agent_name,
+        models_data, supplied, args.official_sources,
     )
     print(json.dumps(document, indent=2, ensure_ascii=False))
     output = Path(args.out).expanduser().resolve()
@@ -302,7 +303,7 @@ def command_quality_score(args: argparse.Namespace) -> int:
 
 
 def command_harness_info(args: argparse.Namespace) -> int:
-    recommendation = harness_recommendation(args.harness, args.version)
+    recommendation = harness_recommendation(args.harness, args.version, args.official_sources)
     print(json.dumps(recommendation, indent=2, ensure_ascii=False))
     if not args.version:
         print("\nAsk the running agent harness for its installed version, then re-run with --version.")
@@ -466,15 +467,17 @@ def build_parser() -> argparse.ArgumentParser:
     harness = sub.add_parser("harness", help="Version-aware harness adapter recommendation")
     harness_sub = harness.add_subparsers(dest="harness_action", required=True)
     harness_info = harness_sub.add_parser("info", help="Select a reviewed adapter for the caller-supplied harness version")
-    harness_info.add_argument("--harness", required=True, choices=["opencode", "openclaude", "claude-code"])
+    harness_info.add_argument("--harness", required=True, help="Harness ID supplied by the agent; any value is accepted")
     harness_info.add_argument("--version", help="Version reported by the running agent harness; ask the agent, do not infer")
+    harness_info.add_argument("--official-sources", action="append", default=[], help="Caller-supplied official source URL; repeat to add several")
     harness_info.set_defaults(func=command_harness_info)
 
     model = sub.add_parser("model", help="Render model configuration for the user's chosen scope")
     model_sub = model.add_subparsers(dest="model_action", required=True)
     model_config = model_sub.add_parser("config", help="Review-only model config from user preference and agent-supplied data")
-    model_config.add_argument("--harness", required=True, choices=["opencode", "openclaude", "claude-code"])
+    model_config.add_argument("--harness", required=True, help="Harness ID supplied by the agent; any value is accepted")
     model_config.add_argument("--version", help="Ask the running agent for its version; do not infer")
+    model_config.add_argument("--official-sources", action="append", default=[], help="Caller-supplied official source URL; repeat to add several")
     model_config.add_argument("--target", required=True, choices=sorted(load_targets()["targets"]))
     model_config.add_argument("--agent-name")
     model_config.add_argument("--models-file", required=True)
