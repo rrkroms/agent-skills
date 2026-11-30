@@ -1,5 +1,7 @@
 # Source Registry Notes
 
+See `references/source-coverage-audit.md` for the full coverage matrix and source-promotion criteria.
+
 Machine-readable feeds currently registered:
 
 | Source | Feed | Main value | Evidence limitation |
