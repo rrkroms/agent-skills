@@ -921,5 +921,60 @@ class AgentAdapterTests(unittest.TestCase):
                 self.assertTrue(review.exists())
 
 
+class RouterPlanTests(unittest.TestCase):
+    """Offline failover planning from screened candidates; no automatic routing."""
+
+    def _candidate(self, name, score, **overrides):
+        row = {
+            "provider_name": name,
+            "provider_key": name.lower(),
+            "model_id": f"{name.lower()}/coder",
+            "api_protocol": "openai-chat-completions",
+            "tool_call": True,
+            "fit_score": score,
+        }
+        row.update(overrides)
+        return row
+
+    def test_plan_is_ordered_bounded_and_excludes_unsafe_candidates(self):
+        from recommender.router import build_failover_plan
+        rows = [
+            self._candidate("Low", 10),
+            self._candidate("High", 90),
+            self._candidate("Stale", 80, stale=True),
+            self._candidate("Conflict", 70, free_status_conflict=True),
+            self._candidate("UnknownProtocol", 60, api_protocol="unknown"),
+            self._candidate("NoTools", 50, tool_call=False),
+        ]
+        plan = build_failover_plan(rows, max_routes=2)
+        self.assertEqual(plan["route_count"], 2)
+        self.assertEqual([row["provider"] for row in plan["plan"]], ["High", "Low"])
+        self.assertIn("automatic router", plan["limitation"])
+
+    def test_empty_plan_warns(self):
+        from recommender.router import build_failover_plan
+        plan = build_failover_plan([self._candidate("Stale", 10, stale=True)])
+        self.assertEqual(plan["route_count"], 0)
+        self.assertTrue(any("do not configure" in warning for warning in plan["warnings"]))
+
+    def test_invalid_limit_rejected(self):
+        from recommender.router import build_failover_plan
+        with self.assertRaises(ValueError):
+            build_failover_plan([], max_routes=0)
+
+    def test_cli_plan_uses_screened_candidates(self):
+        from argparse import Namespace
+        from contextlib import redirect_stdout
+        from io import StringIO
+        import recommender.cli as cli
+        rows = [self._candidate("A", 80), self._candidate("B", 60)]
+        with patch.object(cli, "load_catalog", return_value={"routes": []}), \
+             patch.object(cli, "inspect_project", return_value={"agent_markers": {"detected": "opencode"}}), \
+             patch.object(cli, "rank_routes", return_value=rows), \
+             redirect_stdout(StringIO()):
+            code = cli.command_router_plan(Namespace(project=".", agent="opencode", top=2, out=None))
+        self.assertEqual(code, 0)
+
+
 if __name__ == "__main__":
     unittest.main()

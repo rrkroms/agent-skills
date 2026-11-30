@@ -12,6 +12,7 @@ from . import __version__
 from .project import inspect_project
 from .benchmark import ingest_benchmarks
 from .adapters import render_agent_fragment
+from .router import build_failover_plan
 from .telemetry import parse_host_usage_export
 from .providers import CACHE_DIR, load_catalog, probe_openai_route, render_opencode_fragment
 from .ranking import rank_routes
@@ -235,6 +236,23 @@ def command_usage_import(args: argparse.Namespace) -> int:
     return 0 if result["event_count"] else 1
 
 
+def command_router_plan(args: argparse.Namespace) -> int:
+    catalog = load_catalog()
+    profile = inspect_project(args.project)
+    agent = args.agent
+    if agent == "auto":
+        detected = profile["agent_markers"].get("detected")
+        if not detected:
+            raise ValueError("Agent is not unambiguously detectable from project markers. Supply --agent explicitly.")
+        agent = detected
+    ranked = rank_routes(catalog.get("routes", []), profile, agent=agent)
+    plan = build_failover_plan(ranked, max_routes=args.top)
+    print(json.dumps(plan, indent=2, ensure_ascii=False))
+    if args.out:
+        _write_json(Path(args.out).expanduser(), plan)
+    return 0 if plan["route_count"] else 1
+
+
 def command_benchmark_ingest(args: argparse.Namespace) -> int:
     path = Path(args.file).expanduser().resolve()
     data = json.loads(path.read_text(encoding="utf-8"))
@@ -359,6 +377,15 @@ def build_parser() -> argparse.ArgumentParser:
     render_agent.add_argument("--alias")
     render_agent.add_argument("--out", required=True)
     render_agent.set_defaults(func=command_render_agent)
+
+    router = sub.add_parser("router", help="Propose an offline failover order from screened candidates")
+    router_sub = router.add_subparsers(dest="router_action", required=True)
+    router_plan = router_sub.add_parser("plan", help="Build a bounded, review-only failover plan")
+    router_plan.add_argument("--project", default=".")
+    router_plan.add_argument("--agent", choices=["auto", "opencode", "openclaude", "claude-code"], default="auto")
+    router_plan.add_argument("--top", type=int, default=3)
+    router_plan.add_argument("--out")
+    router_plan.set_defaults(func=command_router_plan)
 
     benchmark = sub.add_parser("benchmark", help="Validate user-supplied benchmark provenance data (no scraping)")
     benchmark_sub = benchmark.add_subparsers(dest="benchmark_action", required=True)

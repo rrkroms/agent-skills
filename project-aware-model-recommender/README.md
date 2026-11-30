@@ -51,6 +51,7 @@ context-check --provider ID --model-id ID --input-tokens N --output-tokens N [--
 usage record --provider ID --model-id ID --input-tokens N --output-tokens N [--requests N]
 usage report [--days {1,7,30}] [--provider ID] [--model-id ID]
 usage import --file HOST_EXPORT_JSON
+router plan [--project PATH] [--agent {auto,opencode,openclaude,claude-code}] [--top N] [--out FILE]
 probe --provider ID --model-id ID --confirm-request
 render-opencode --provider ID --model-id ID --out REVIEW_FILE [--alias ALIAS]
 render-agent --agent {openclaude,claude-code} --provider ID --model-id ID --out REVIEW_FILE [--alias ALIAS]
@@ -79,6 +80,10 @@ A provider API probe checks reachability and an exact harmless completion marker
 ## Usage telemetry intake
 
 `usage import` accepts a local JSON export of usage events supplied explicitly by the user or host agent. Events are validated (`schemas/` contract equivalent in `recommender/telemetry.py`), secret-like fields are rejected, and accepted events are appended to the local ledger with `recorded_by = host-export-intake`. This is the supported intake boundary for a future host plugin/API. The engine does **not** intercept API traffic, read hidden conversation stores, read `.env`/credentials, or infer remaining provider quota from an export.
+
+## Offline failover planning
+
+`router plan` proposes a bounded failover order from candidates that already passed the cached evidence/compatibility screen. It performs no network calls, launches no processes, and never switches a host model automatically. A plan does not prove current availability, free entitlement, remaining quota or host-native tool calling; re-check evidence before use.
 
 ## Security boundary
 
