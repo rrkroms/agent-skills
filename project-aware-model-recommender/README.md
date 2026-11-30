@@ -48,6 +48,7 @@ refresh [--source SOURCE_ID ...]
 profile [--project PATH] [--out FILE]
 recommend --project PATH --agent {auto,opencode,openclaude,claude-code} [--free-evidence {strict,claims}] [--allow-unknown-tools] [--allow-unknown-protocol]
 context-check --provider ID --model-id ID --input-tokens N --output-tokens N [--safety-margin 0.15]
+context-snapshot --file PATH [--out FILE]
 usage record --provider ID --model-id ID --input-tokens N --output-tokens N [--requests N]
 usage report [--days {1,7,30}] [--provider ID] [--model-id ID]
 usage import --file HOST_EXPORT_JSON
@@ -84,6 +85,8 @@ A provider API probe checks reachability and an exact harmless completion marker
 ## Offline failover planning
 
 `router plan` proposes a bounded failover order from candidates that already passed the cached evidence/compatibility screen. It performs no network calls, launches no processes, and never switches a host model automatically. A plan does not prove current availability, free entitlement, remaining quota or host-native tool calling; re-check evidence before use.
+
+`context-snapshot` validates a caller-supplied token snapshot from a local JSON file. It never reads hidden conversation stores, session databases or provider requests; the counts remain caller estimates, not tokenizer output or a live context reading.
 
 ## Security boundary
 

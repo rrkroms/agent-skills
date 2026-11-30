@@ -20,6 +20,39 @@ LIMITATION = (
     "remaining provider quota. Provider reset clocks may differ from any "
     "rolling window derived from these records."
 )
+CONTEXT_REQUIRED_FIELDS = ("input_tokens", "output_tokens", "captured_at")
+CONTEXT_LIMITATION = (
+    "Caller-supplied context snapshot only. This engine never reads hidden "
+    "conversation stores, session databases, or provider requests. Token counts "
+    "are not tokenizer output and cannot establish the host's live context."
+)
+
+
+def parse_context_snapshot(data: Any) -> dict[str, Any]:
+    """Validate an explicitly supplied context snapshot; no hidden reads."""
+    if not isinstance(data, dict):
+        raise ValueError("Context snapshot must be a JSON object")
+    version = data.get("schema_version")
+    if version is not None and version != TELEMETRY_SCHEMA_VERSION:
+        raise ValueError(f"Unsupported context snapshot schema_version: {version}")
+    for field in CONTEXT_REQUIRED_FIELDS:
+        if field not in data:
+            raise ValueError(f"Context snapshot is missing required field: {field}")
+    for field in FORBIDDEN_FIELD_NAMES:
+        if any(str(key).lower() == field for key in data):
+            raise ValueError(f"Context snapshot contains a secret-like field: {field}")
+    for field in ("input_tokens", "output_tokens"):
+        value = data[field]
+        if isinstance(value, bool) or not isinstance(value, int) or value < 0:
+            raise ValueError(f"Context snapshot has an invalid {field}")
+    try:
+        datetime.fromisoformat(str(data["captured_at"]).replace("Z", "+00:00"))
+    except ValueError:
+        raise ValueError("Context snapshot has an invalid captured_at") from None
+    snapshot = dict(data)
+    snapshot["source"] = "host-supplied-snapshot"
+    snapshot["limitation"] = CONTEXT_LIMITATION
+    return snapshot
 
 
 def validate_usage_event(raw: Any, index: int = 0) -> dict[str, Any]:

@@ -13,7 +13,7 @@ from .project import inspect_project
 from .benchmark import ingest_benchmarks
 from .adapters import render_agent_fragment
 from .router import build_failover_plan
-from .telemetry import parse_host_usage_export
+from .telemetry import parse_context_snapshot, parse_host_usage_export
 from .providers import CACHE_DIR, load_catalog, probe_openai_route, render_opencode_fragment
 from .ranking import rank_routes
 from .sources import collect_sources, load_sources
@@ -236,6 +236,16 @@ def command_usage_import(args: argparse.Namespace) -> int:
     return 0 if result["event_count"] else 1
 
 
+def command_context_snapshot(args: argparse.Namespace) -> int:
+    path = Path(args.file).expanduser().resolve()
+    data = json.loads(path.read_text(encoding="utf-8"))
+    snapshot = parse_context_snapshot(data)
+    print(json.dumps(snapshot, indent=2, ensure_ascii=False))
+    if args.out:
+        _write_json(Path(args.out).expanduser(), snapshot)
+    return 0
+
+
 def command_router_plan(args: argparse.Namespace) -> int:
     catalog = load_catalog()
     profile = inspect_project(args.project)
@@ -377,6 +387,11 @@ def build_parser() -> argparse.ArgumentParser:
     render_agent.add_argument("--alias")
     render_agent.add_argument("--out", required=True)
     render_agent.set_defaults(func=command_render_agent)
+
+    context_snapshot = sub.add_parser("context-snapshot", help="Validate an explicitly supplied context snapshot")
+    context_snapshot.add_argument("--file", required=True)
+    context_snapshot.add_argument("--out")
+    context_snapshot.set_defaults(func=command_context_snapshot)
 
     router = sub.add_parser("router", help="Propose an offline failover order from screened candidates")
     router_sub = router.add_subparsers(dest="router_action", required=True)

@@ -921,6 +921,38 @@ class AgentAdapterTests(unittest.TestCase):
                 self.assertTrue(review.exists())
 
 
+    def test_context_snapshot_accepts_explicit_counts(self):
+        from recommender.telemetry import parse_context_snapshot
+        snapshot = parse_context_snapshot({
+            "input_tokens": 100,
+            "output_tokens": 50,
+            "captured_at": "2026-11-30T00:00:00+00:00",
+        })
+        self.assertEqual(snapshot["source"], "host-supplied-snapshot")
+        self.assertIn("never reads hidden", snapshot["limitation"])
+
+    def test_context_snapshot_rejects_invalid_and_secret_fields(self):
+        from recommender.telemetry import parse_context_snapshot
+        with self.assertRaises(ValueError):
+            parse_context_snapshot({"input_tokens": -1, "output_tokens": 1, "captured_at": "not-a-date"})
+        with self.assertRaises(ValueError):
+            parse_context_snapshot({"input_tokens": 1, "output_tokens": 1, "captured_at": "2026-11-30", "api_key": "shh"})
+
+    def test_cli_context_snapshot_reads_local_file(self):
+        from argparse import Namespace
+        from contextlib import redirect_stdout
+        from io import StringIO
+        import recommender.cli as cli
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "snapshot.json"
+            path.write_text(json.dumps({
+                "input_tokens": 10, "output_tokens": 5, "captured_at": "2026-11-30T00:00:00+00:00",
+            }), encoding="utf-8")
+            with redirect_stdout(StringIO()):
+                code = cli.command_context_snapshot(Namespace(file=str(path), out=None))
+        self.assertEqual(code, 0)
+
+
 class RouterPlanTests(unittest.TestCase):
     """Offline failover planning from screened candidates; no automatic routing."""
 
