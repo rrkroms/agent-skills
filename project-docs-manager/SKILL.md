@@ -71,13 +71,34 @@ Presets limit which catalog files are eligible: `full` (default), `minimal`, `ap
 
 ## Extensions
 
-Extensions are optional add-ons that live inside this skill folder. They are not pre-installed and do not load by default.
+Extensions are optional add-ons that live outside this skill folder. Installing the skill does not copy them, and they do not load by default.
 
-- The catalog is `extensions/index.json`; it lists each extension, its version, its source remote and a pinned ref.
-- The lock is `extensions/installed.json`; it records what is installed, at which ref, and the verified hash.
-- Each installed extension lives in `extensions/<id>/` and is read only when the task needs it.
-- To use an extension, check the lock. If it is absent, offer to add it, fetch it by the pinned ref from the catalog source, verify the hash, and write it into `extensions/<id>/`. Never fetch from an unpinned branch, never run code from an extension, and never fetch while the user is offline without saying so.
-- `extensions/commit-messages/EXTENSION.md` is the commit-message extension: the subject/body shape plus the mandatory `Tests:` and `Verification:` evidence sections.
+- The catalog is `extensions/index.json`. It lists each extension: its id, description, version, source remote, the folder `path` inside that remote, the `files` to fetch, and the pinned `ref`.
+- The lock is `extensions/installed.json`. It records what is installed: one entry per id with the version, the ref, and one SHA-256 hash per installed file.
+- An installed extension lives in `extensions/<id>/` and is read only when the task needs it.
+- To use an extension, read the lock. If the id is absent, offer to add it. On a yes, fetch every listed file from the catalog source at the catalog `ref` and `path`, write them into `extensions/<id>/`, then write the lock entry. Never fetch a branch or any other ref that can move.
+- **The ref is the pin.** A commit SHA cannot change, so the bytes at that ref are exactly the bytes that were registered. The commit SHA is also the integrity anchor: the catalog has no expected hash field, so there is nothing else to compare against on first fetch. The lock hashes are a drift detector for later use, not an upstream signature. If an installed file changes on disk, its hash stops matching and the skill asks before loading it.
+- **Hash bytes, not lines.** Normalize CRLF and lone CR to LF, encode as UTF-8, then compute SHA-256. Store `sha256:<64 lowercase hex>`. A Windows checkout and a Linux checkout of the same file then hash identically.
+- To update an extension, move the catalog `ref` to the new commit, fetch the listed files at that ref, and replace the lock entry. Never mix files from two refs.
+- Never run code from an extension; the payload is Markdown only. If the user is offline or the fetch fails, say so and keep working without the extension.
+- The built-in catalog entry is `commit-messages`: a commit message with a subject, a body, and mandatory `Tests:` and `Verification:` evidence. Its content is not part of this folder; the catalog points at it.
+
+Lock shape:
+
+```json
+{
+  "schema": 1,
+  "installed": {
+    "commit-messages": {
+      "version": "1.0.0",
+      "ref": "<40-hex commit SHA from the catalog>",
+      "files": {
+        "EXTENSION.md": "sha256:<64 lowercase hex>"
+      }
+    }
+  }
+}
+```
 
 ## Step 0 - Setup
 

@@ -34,15 +34,15 @@ The **fast path** skips the approval stop only when all three are true: you name
 
 ## Extensions
 
-Optional add-ons live inside this skill folder and are loaded only when needed.
+Optional add-ons live outside this skill folder. Installing the skill does not copy them, and they load only when needed.
 
-- Catalog: `extensions/index.json` (id, version, source remote, pinned ref, files).
-- Lock: `extensions/installed.json` (what is installed, at which ref, verified hash).
+- Catalog: `extensions/index.json` (id, version, source remote, folder path, pinned commit SHA, files).
+- Lock: `extensions/installed.json` (installed id, version, ref, one SHA-256 per file).
 - Installed content: `extensions/<id>/`.
 
 The built-in catalog entry is `commit-messages`: a commit message with a subject, a body, and mandatory `Tests:` and `Verification:` evidence.
 
-To use one, check the lock. If absent, offer to add it, fetch by the pinned ref, verify the hash, and write it into `extensions/<id>/`. Never fetch an unpinned branch, never run code from an extension, and say so if the user is offline.
+To use one, check the lock. If absent, offer to add it, fetch the listed files at the pinned commit, write them into `extensions/<id>/`, and record the lock entry. The commit SHA is the pin and the integrity anchor. The lock hashes are SHA-256 over LF-normalized bytes, kept only to detect local drift; they are not an upstream signature. Never fetch an unpinned branch, never run code from an extension, and say so if the user is offline.
 
 ## Files
 
