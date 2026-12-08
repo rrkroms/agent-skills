@@ -1,5 +1,5 @@
 ---
-name: project-docs-generator
+name: project-docs-manager
 description: >
   Audits a project's documentation, then generates or updates a complete docs
   set with the Diátaxis framework (Tutorials + How-to guides + Reference +
@@ -15,7 +15,7 @@ description: >
   paragraph, updating one fact) — just edit that file directly.
 ---
 
-# Project Docs Generator
+# Project Docs Manager
 
 Audit first, then generate, then verify. The audit decides which docs this project really needs and which already exist. The generation writes only those docs, in a fixed order, with every definition inside the file that uses it. The verification proves the set is consistent. A coding model that reads these docs builds exactly what they say, so a wrong or missing line becomes a bug. That is why each phase exists.
 
@@ -28,7 +28,7 @@ Audit first, then generate, then verify. The audit decides which docs this proje
 | This file | Workflow, safety rules, the approval gate | Always keep it in view |
 | `references/audit-procedure.md` | Reading order, project profile, scoring, existing-docs check, report format | Steps 1 to 4 |
 | `references/catalog.md` | The catalog of docs: type, order, trigger, ownership | Steps 2 to 6 |
-| `references/modes.md` | Presets, fast path, no-source interview, plan file, aliases | Steps 0, 4, 5 |
+| `references/modes.md` | Presets, fast path, autonomous mode, no-source interview, plan file, aliases | Steps 0, 4, 5 |
 | `references/file-specs.md` | Required content for each doc | Step 6 |
 | `references/diataxis.md` | The four types, purity tests, file skeletons | Step 6 |
 | `references/writing-standards.md` | Evidence tags, inline detail, copy markers, pseudocode | Step 6 |
@@ -65,8 +65,19 @@ Pick the mode and the preset from the user's message. Details are in `references
 | standard (default) | "document this project", "generate docs" | Steps 0 to 8 with the approval gate. |
 | fast | a preset name, or "generate all" or "full" | Like standard, but Step 4 skips the question when three safety conditions hold. |
 | resume | "continue", "resume" | Read the plan file and continue at Step 6. |
+| autonomous | "autonomous mode", "run autonomously", "no approval gate" | Like standard, but the user's explicit opt-in replaces the Step 4 gate: the audit still runs, then the default action set applies (Creates + Updates; Replace only when the user names the file). Hard safety rules stay binding. |
 
 Presets limit which catalog files are eligible: `full` (default), `minimal`, `api-only`, `core-only`, `lifecycle`, `custom`. `minimal` is for a small project (no entities, no API, no database) — it writes only 6 files instead of walking through 41 mostly-"Not applicable" rows. A preset never forces a file that has no evidence.
+
+## Extensions
+
+Extensions are optional add-ons that live inside this skill folder. They are not pre-installed and do not load by default.
+
+- The catalog is `extensions/index.json`; it lists each extension, its version, its source remote and a pinned ref.
+- The lock is `extensions/installed.json`; it records what is installed, at which ref, and the verified hash.
+- Each installed extension lives in `extensions/<id>/` and is read only when the task needs it.
+- To use an extension, check the lock. If it is absent, offer to add it, fetch it by the pinned ref from the catalog source, verify the hash, and write it into `extensions/<id>/`. Never fetch from an unpinned branch, never run code from an extension, and never fetch while the user is offline without saying so.
+- `extensions/commit-messages/EXTENSION.md` is the commit-message extension: the subject/body shape plus the mandatory `Tests:` and `Verification:` evidence sections.
 
 ## Step 0 - Setup
 

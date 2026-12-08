@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """check_docs.py - consistency scan for a generated docs set.
 
-Part of the project-docs-generator skill. Python 3.8+, standard library only.
+Part of the project-docs-manager skill. Python 3.8+, standard library only.
 
 Usage:
     python check_docs.py --docs docs [--root .] [--plan docs/_PLAN.md]
@@ -588,7 +588,7 @@ def main(argv=None):
                           "issues": issues, "tags": tags}, indent=2, ensure_ascii=False))
         return 1 if failed else 0
 
-    print("project-docs-generator: consistency scan")
+    print("project-docs-manager: consistency scan")
     print("Docs folder: %s | catalog: %s | plan: %s" % (args.docs, catalog_used or "none", plan_used or "none"))
     print()
     for label, value in summary.items():
