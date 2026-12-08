@@ -63,7 +63,7 @@ Pick the mode and the preset from the user's message. Details are in `references
 |---|---|---|
 | audit-only | "audit", "check my docs", "what is missing" | Steps 0 to 4, then stop. Offer to generate. |
 | standard (default) | "document this project", "generate docs" | Steps 0 to 8 with the approval gate. |
-| fast | a preset name, or "generate all" or "full" | Like standard, but Step 4 skips the question when three safety conditions hold. |
+| fast | a preset name, or "generate all" or "full" | Like standard, but Step 4 skips the question when four safety conditions hold. |
 | resume | "continue", "resume" | Read the plan file and continue at Step 6. |
 | autonomous | "autonomous mode", "run autonomously", "no approval gate" | Like standard, but the user's explicit opt-in replaces the Step 4 gate: the audit still runs, then the default action set applies (Creates + Updates; Replace only when the user names the file). It falls back to the question only for an `UNKNOWN` profile key or an unanswered interview question. Hard safety rules stay binding. |
 
