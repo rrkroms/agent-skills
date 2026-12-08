@@ -4,6 +4,8 @@
 For agents and models that cannot load a skill folder. The output holds SKILL.md
 followed by every file in references/, so nothing has to be opened separately.
 Edit SKILL.md and references/, then run this script again. Never edit the output.
+The output uses the platform newline, so a rebuild in the same checkout is
+byte-identical.
 
 Usage:
     python3 build_all_in_one.py [--skill-dir DIR] [--out FILE]
@@ -85,7 +87,9 @@ def main(argv=None):
         parts += ["", "---", "", "# REFERENCE: %s - %s" % (ref, title), "", rest, ""]
 
     result = "\n".join(parts).rstrip("\n") + "\n"
-    with open(out, "w", encoding="utf-8", newline="\n") as handle:
+    # Use the platform newline so a rebuild in the same checkout is byte-identical:
+    # Windows gets CRLF, POSIX gets LF. Git still stores the normalized LF blob.
+    with open(out, "w", encoding="utf-8") as handle:
         handle.write(result)
     print("wrote %s (%d lines)" % (out, result.count("\n")))
     return 0
