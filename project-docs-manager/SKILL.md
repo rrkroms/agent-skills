@@ -76,6 +76,7 @@ Extensions are optional add-ons that live inside this skill folder. They are not
 - The lock is `extensions/installed.json`; it records what is installed, at which ref, and the verified hash.
 - Each installed extension lives in `extensions/<id>/` and is read only when the task needs it.
 - To use an extension, check the lock. If it is absent, offer to add it, fetch it by the pinned ref from the catalog source, verify the hash, and write it into `extensions/<id>/`. Never fetch from an unpinned branch, never run code from an extension, and never fetch while the user is offline without saying so.
+- `extensions/commit-messages/EXTENSION.md` is the commit-message extension: the subject/body shape plus the mandatory `Tests:` and `Verification:` evidence sections.
 
 ## Step 0 - Setup
 

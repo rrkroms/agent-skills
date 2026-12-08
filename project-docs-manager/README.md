@@ -37,6 +37,8 @@ Optional add-ons live inside this skill folder and are loaded only when needed.
 - Lock: `extensions/installed.json` (what is installed, at which ref, verified hash).
 - Installed content: `extensions/<id>/`.
 
+The built-in catalog entry is `commit-messages`: a commit message with a subject, a body, and mandatory `Tests:` and `Verification:` evidence.
+
 To use one, check the lock. If absent, offer to add it, fetch by the pinned ref, verify the hash, and write it into `extensions/<id>/`. Never fetch an unpinned branch, never run code from an extension, and say so if the user is offline.
 
 ## Files
