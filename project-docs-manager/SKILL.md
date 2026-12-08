@@ -68,6 +68,15 @@ Pick the mode and the preset from the user's message. Details are in `references
 
 Presets limit which catalog files are eligible: `full` (default), `minimal`, `api-only`, `core-only`, `lifecycle`, `custom`. `minimal` is for a small project (no entities, no API, no database) — it writes only 6 files instead of walking through 41 mostly-"Not applicable" rows. A preset never forces a file that has no evidence.
 
+## Extensions
+
+Extensions are optional add-ons that live inside this skill folder. They are not pre-installed and do not load by default.
+
+- The catalog is `extensions/index.json`; it lists each extension, its version, its source remote and a pinned ref.
+- The lock is `extensions/installed.json`; it records what is installed, at which ref, and the verified hash.
+- Each installed extension lives in `extensions/<id>/` and is read only when the task needs it.
+- To use an extension, check the lock. If it is absent, offer to add it, fetch it by the pinned ref from the catalog source, verify the hash, and write it into `extensions/<id>/`. Never fetch from an unpinned branch, never run code from an extension, and never fetch while the user is offline without saying so.
+
 ## Step 0 - Setup
 
 1. **Capability check.** Can you list and read files in the project? If not, stop and ask the user to paste the file tree (2 levels deep), README.md, the manifest files, and the list of existing docs. Do not guess the project.
