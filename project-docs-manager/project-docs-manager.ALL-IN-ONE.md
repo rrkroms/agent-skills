@@ -27,7 +27,7 @@ Audit first, then generate, then verify. The audit decides which docs this proje
 | This file | Workflow, safety rules, the approval gate | Always keep it in view |
 | `references/audit-procedure.md` | Reading order, project profile, scoring, existing-docs check, report format | Steps 1 to 4 |
 | `references/catalog.md` | The catalog of docs: type, order, trigger, ownership | Steps 2 to 6 |
-| `references/modes.md` | Presets, fast path, no-source interview, plan file, aliases | Steps 0, 4, 5 |
+| `references/modes.md` | Presets, fast path, autonomous mode, no-source interview, plan file, aliases | Steps 0, 4, 5 |
 | `references/file-specs.md` | Required content for each doc | Step 6 |
 | `references/diataxis.md` | The four types, purity tests, file skeletons | Step 6 |
 | `references/writing-standards.md` | Evidence tags, inline detail, copy markers, pseudocode | Step 6 |
@@ -64,6 +64,7 @@ Pick the mode and the preset from the user's message. Details are in `references
 | standard (default) | "document this project", "generate docs" | Steps 0 to 8 with the approval gate. |
 | fast | a preset name, or "generate all" or "full" | Like standard, but Step 4 skips the question when three safety conditions hold. |
 | resume | "continue", "resume" | Read the plan file and continue at Step 6. |
+| autonomous | "autonomous mode", "run autonomously", "no approval gate" | Like standard, but the user's explicit opt-in replaces the Step 4 gate: the audit still runs, then the default action set applies (Creates + Updates; Replace only when the user names the file). Hard safety rules stay binding. |
 
 Presets limit which catalog files are eligible: `full` (default), `minimal`, `api-only`, `core-only`, `lifecycle`, `custom`. `minimal` is for a small project (no entities, no API, no database) — it writes only 6 files instead of walking through 41 mostly-"Not applicable" rows. A preset never forces a file that has no evidence.
 
@@ -495,6 +496,27 @@ Examples:
 - The user says "document this project" with no preset. Condition 1 fails: ask first.
 
 The fast path never applies in audit-only mode, in resume mode, or for a monorepo.
+
+## 2b. Autonomous mode (opt-in)
+
+Autonomous mode is the user's explicit choice to skip the approval gate for one run. It never changes what the audit finds; it only removes the pause between the audit and acting on it.
+
+Trigger it only when the user says so, for example "autonomous mode", "run autonomously" or "no approval gate". Never choose it on your own.
+
+What it changes:
+
+- Step 4 skips Block 6 (the question). Still print Blocks 1 to 5 so the run can be checked afterwards.
+- The default action set applies: every Create and Update row runs. Replace runs only when the user named the file and said Replace.
+- If any profile key is `UNKNOWN`, an interview question is unanswered, or the table still has an Update or Replace the user has not seen, fall back to the standard question. Autonomy is not permission to guess.
+
+What it does not change:
+
+- The audit (Steps 1 to 3) still runs and is still read-only.
+- Every ground rule still holds: evidence or a tag on every claim, one type per file, secrets protection, never overwrite silently.
+- The plan file (Step 5) is still written before generation.
+- Verification (Step 7) still runs and its errors must be fixed.
+
+Autonomous mode never applies to a monorepo; ask first in that case.
 
 ## 3. No-source interview
 

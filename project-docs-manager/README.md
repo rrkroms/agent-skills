@@ -7,7 +7,7 @@ It works for any project type, with or without source code, with or without exis
 ## What it does
 
 1. **Audit.** Reads the project, builds an evidence-based profile, scores a catalog of 41 doc files, checks which docs already exist and whether they are up to date, and prints one report table.
-2. **Gate.** Stops and asks before it writes anything. A fast path skips the stop only in safe cases (see below).
+2. **Gate.** Stops and asks before it writes anything. A fast path skips the stop only in safe cases (see below). Autonomous mode skips the stop only when the user explicitly opts in.
 3. **Generate.** Writes the approved docs in dependency order, one file at a time. Each file is self-contained, has exactly one Diátaxis type, and includes pseudocode for its key algorithms.
 4. **Verify.** Runs ten consistency checks (a script, or a checklist by hand) and prints a final report.
 
@@ -22,8 +22,11 @@ Say what you want in plain words:
 | "Document this project, api-only preset" | The `api-only` preset limits the catalog. |
 | "Generate all docs" | Fast path when it is safe; otherwise the question. |
 | "Continue the docs" | Resumes from `docs/_PLAN.md`. |
+| "Autonomous mode" | The user's explicit opt-in replaces the approval stop; the audit still runs and hard safety rules still hold. |
 
 The **fast path** skips the approval stop only when all three are true: you named a preset or said "generate all"; every action creates a new file (nothing is updated or replaced); and nothing in the project profile is UNKNOWN.
+
+**Autonomous mode** is never chosen by the agent. The user asks for it for one run; it removes only the approval stop, never the audit, the evidence rules or the verification step.
 
 ## Presets
 
@@ -51,7 +54,7 @@ project-docs-manager/
 ├── references/
 │   ├── audit-procedure.md       reading order, project profile, scoring, report format
 │   ├── catalog.md               the 41 docs: type, order, trigger, ownership
-│   ├── modes.md                 presets, fast path, interview, plan file, aliases
+│   ├── modes.md                 presets, fast path, autonomous mode, interview, plan file, aliases
 │   ├── file-specs.md            required content for each doc
 │   ├── diataxis.md              the four types, purity tests, skeletons
 │   ├── writing-standards.md     evidence tags, copy markers, pseudocode
