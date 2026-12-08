@@ -1,4 +1,16 @@
 {
   "schema": 1,
-  "extensions": []
+  "extensions": [
+    {
+      "id": "commit-messages",
+      "version": "1.0.0",
+      "description": "Draft the commit message with a subject, a body, and mandatory Tests and Verification evidence.",
+      "source": "https://github.com/rrkroms/agent-skills.git",
+      "path": "project-docs-manager/extensions/commit-messages",
+      "ref": "4b3b06d00ab50448186017b4b1b2af1ddae31799",
+      "files": [
+        "EXTENSION.md"
+      ]
+    }
+  ]
 }
