@@ -35,7 +35,7 @@ TYPE_NAMES = {"tutorial": "Tutorial", "how-to": "How-to",
               "reference": "Reference", "explanation": "Explanation"}
 STATUS_NAMES = {"implemented", "partial", "planned"}
 SKIP_DIRS = {".git", "node_modules", "dist", "build", "tmp", "vendor",
-             "__pycache__", ".venv", "venv"}
+             "__pycache__", ".pytest_cache", ".venv", "venv"}
 
 # Heading text (lower case, without numbering) that must appear in a file of each type.
 # Keep in sync with the skeletons in references/diataxis.md.
