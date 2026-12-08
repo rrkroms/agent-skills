@@ -78,7 +78,7 @@ repo root
 
 Copy only `project-docs-manager/`. The `skill-extensions/` folder at the repo root is the extension source, not part of the install; an extension is fetched only when the user asks for it.
 
-Nothing in this skill installs or downloads anything.
+The skill itself installs nothing and downloads nothing on its own. The one exception is an extension the user explicitly asks for: the skill then fetches the listed Markdown files from the catalog's pinned commit and records them in the lock. It never runs them.
 
 ## Scripts
 
