@@ -1,5 +1,5 @@
 ---
-name: project-docs-generator
+name: project-docs-manager
 description: >
   Audits a project's documentation, then generates or updates a complete docs
   set with the Diátaxis framework (Tutorials + How-to guides + Reference +
@@ -15,7 +15,7 @@ description: >
   paragraph, updating one fact) — just edit that file directly.
 ---
 
-# Project Docs Generator
+# Project Docs Manager
 
 Audit first, then generate, then verify. The audit decides which docs this project really needs and which already exist. The generation writes only those docs, in a fixed order, with every definition inside the file that uses it. The verification proves the set is consistent. A coding model that reads these docs builds exactly what they say, so a wrong or missing line becomes a bug. That is why each phase exists.
 

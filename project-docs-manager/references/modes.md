@@ -72,7 +72,7 @@ Format:
 
 ```text
 # Docs plan
-> Progress checklist for the project-docs-generator skill. Safe to delete when finished.
+> Progress checklist for the project-docs-manager skill. Safe to delete when finished.
 
 Mode: standard · Preset: full · Created: <date if you know it>
 Approved: <the user's exact reply at the gate, e.g. "do all Creates + Updates">
