@@ -24,7 +24,7 @@ Say what you want in plain words:
 | "Continue the docs" | Resumes from `docs/_PLAN.md`. |
 | "Autonomous mode" | The user's explicit opt-in replaces the approval stop; the audit still runs and hard safety rules still hold. |
 
-The **fast path** skips the approval stop only when all three are true: you named a preset or said "generate all"; every action creates a new file (nothing is updated or replaced); and nothing in the project profile is UNKNOWN.
+The **fast path** skips the approval stop only when all four are true: you named a preset or said "generate all" (or "full"); every action creates a new file (nothing is updated or replaced); nothing in the project profile is UNKNOWN and no interview question is unanswered; and the table has 15 or fewer Create rows unless you said "no limit".
 
 **Autonomous mode** is never chosen by the agent. The user asks for it for one run; it removes only the approval stop, never the audit, the evidence rules or the verification step. It runs Create and Update rows without further confirmation and falls back to the question only when a profile key is `UNKNOWN` or an interview question is unanswered; Replace still needs the user to name the file.
 
