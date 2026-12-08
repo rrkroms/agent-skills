@@ -29,6 +29,16 @@ The **fast path** skips the approval stop only when all three are true: you name
 
 `full` (default), `minimal`, `api-only`, `core-only`, `lifecycle`, `custom`. A preset limits which catalog files are eligible; each file still needs evidence. Details: `references/modes.md`.
 
+## Extensions
+
+Optional add-ons live inside this skill folder and are loaded only when needed.
+
+- Catalog: `extensions/index.json` (id, version, source remote, pinned ref, files).
+- Lock: `extensions/installed.json` (what is installed, at which ref, verified hash).
+- Installed content: `extensions/<id>/`.
+
+To use one, check the lock. If absent, offer to add it, fetch by the pinned ref, verify the hash, and write it into `extensions/<id>/`. Never fetch an unpinned branch, never run code from an extension, and say so if the user is offline.
+
 ## Files
 
 ```text
@@ -44,6 +54,9 @@ project-docs-manager/
 │   ├── diataxis.md              the four types, purity tests, skeletons
 │   ├── writing-standards.md     evidence tags, copy markers, pseudocode
 │   └── verification.md          self-check, consistency scan, final report
+├── extensions/
+│   ├── index.json               extension catalog
+│   └── installed.json           installed extensions and pinned versions
 └── scripts/
     ├── check_docs.py            the consistency scan
     └── build_all_in_one.py      builds the single-file edition
