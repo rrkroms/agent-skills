@@ -57,7 +57,7 @@ What it changes:
 
 - Step 4 skips Block 6 (the question). Still print Blocks 1 to 5 so the run can be checked afterwards.
 - The default action set applies: every Create and Update row runs. Replace runs only when the user named the file and said Replace.
-- If any profile key is `UNKNOWN`, an interview question is unanswered, or the table still has an Update or Replace the user has not seen, fall back to the standard question. Autonomy is not permission to guess.
+- If any profile key is `UNKNOWN` or an interview question is unanswered, fall back to the standard question. That is the only fallback: Create and Update rows need no further confirmation, and Replace stays excluded unless the user names it. Autonomy is not permission to guess.
 
 What it does not change:
 
