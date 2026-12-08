@@ -7,7 +7,7 @@
       "description": "Draft the commit message with a subject, a body, and mandatory Tests and Verification evidence.",
       "source": "https://github.com/rrkroms/agent-skills.git",
       "path": "project-docs-manager/extensions/commit-messages",
-      "ref": "4b3b06d00ab50448186017b4b1b2af1ddae31799",
+      "ref": "cad34d215c60fb7be985c1ae0c4d72fb8863805d",
       "files": [
         "EXTENSION.md"
       ]
