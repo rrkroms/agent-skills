@@ -9,7 +9,7 @@ Usage:
     python3 build_all_in_one.py [--skill-dir DIR] [--out FILE]
 
 Defaults: --skill-dir is the folder above this script (the skill folder);
---out is <skill-dir>/project-docs-generator.ALL-IN-ONE.md — inside the skill
+--out is <skill-dir>/project-docs-manager.ALL-IN-ONE.md — inside the skill
 folder, so the whole thing can be copied or zipped as one unit.
 """
 
@@ -23,7 +23,7 @@ ORDER = ["audit-procedure.md", "catalog.md", "modes.md", "file-specs.md",
          "diataxis.md", "writing-standards.md", "verification.md"]
 
 PREFACE = """\
-# Project Docs Generator - all-in-one edition
+# Project Docs Manager - all-in-one edition
 
 This single file holds the whole skill, for agents that cannot load a skill folder.
 
@@ -48,7 +48,7 @@ def main(argv=None):
     args = parser.parse_args(argv)
 
     skill_dir = Path(args.skill_dir).resolve()
-    out = Path(args.out) if args.out else skill_dir / "project-docs-generator.ALL-IN-ONE.md"
+    out = Path(args.out) if args.out else skill_dir / "project-docs-manager.ALL-IN-ONE.md"
     skill_md = skill_dir / "SKILL.md"
     ref_dir = skill_dir / "references"
     if not skill_md.is_file() or not ref_dir.is_dir():
