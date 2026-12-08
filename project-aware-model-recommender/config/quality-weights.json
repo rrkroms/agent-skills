@@ -1,0 +1,21 @@
+{
+  "schema_version": 1,
+  "policy": "Product policy for a separate quality dimension. It is not evidence of free access, reliability, or provider-route compatibility, and it never replaces the fit_score screen. Categories must come from provenance-valid benchmark records with matching harness, version and metric.",
+  "weights": {
+    "software-engineering-coding": 0.20,
+    "agentic-execution-tool-use": 0.20,
+    "instruction-following": 0.15,
+    "reasoning": 0.10,
+    "repository-long-context": 0.10,
+    "reliability-verification": 0.08,
+    "math": 0.05,
+    "knowledge": 0.05,
+    "vision-multimodal": 0.04,
+    "structured-output": 0.03
+  },
+  "score_scales": {
+    "percent-0-100": 1.0,
+    "fraction-0-1": 100.0
+  },
+  "note": "Weights are a user-configurable product policy, not measured facts. Unknown categories stay unknown and are excluded from coverage."
+}

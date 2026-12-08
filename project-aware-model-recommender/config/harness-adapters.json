@@ -1,0 +1,62 @@
+{
+  "schema_version": 1,
+  "policy": "Adapter patterns are selected by harness ID and version supplied by the caller. Official source links are reference material for human review; this engine does not fetch or auto-apply them. The host agent must never modify its own active configuration.",
+  "config_owner": "user",
+  "agent_must_not_modify_config": true,
+  "harnesses": {
+    "opencode": {
+      "display_name": "OpenCode",
+      "version_request": "Ask the running OpenCode agent for its version (for example /version or its session banner). This engine does not execute shell commands to detect it.",
+      "official_sources": [
+        {"id": "opencode-config-schema", "url": "https://opencode.ai/config.json", "kind": "schema", "purpose": "Authoritative JSON Schema for config validation"},
+        {"id": "opencode-config-docs", "url": "https://opencode.ai/docs/config/", "kind": "documentation", "purpose": "Config locations, merge precedence and allowed fields"},
+        {"id": "opencode-providers-docs", "url": "https://opencode.ai/docs/providers/", "kind": "documentation", "purpose": "Provider/model config shape, packages and credentials"}
+      ],
+      "adapters": [
+        {
+          "id": "opencode-v2",
+          "version_range": ">=2.0.0",
+          "template": "opencode-v2-review-fragment",
+          "notes": "Native V2 shape: root providers object; provider env, package, settings.baseURL; model modelID, capabilities, limit."
+        },
+        {
+          "id": "opencode-v1",
+          "version_range": ">=1.0.0,<2.0.0",
+          "template": "opencode-v1-review-fragment",
+          "notes": "Legacy V1 shape: root provider object; npm, options.baseURL, model id/tool_call/modalities. Normalizes in V2 but verify before merge."
+        }
+      ]
+    },
+    "openclaude": {
+      "display_name": "OpenClaude (Gitlawb/OpenClaude)",
+      "version_request": "Ask the running OpenClaude agent for its installed release. This engine does not execute shell commands to detect it.",
+      "official_sources": [
+        {"id": "openclaude-repository", "url": "https://github.com/Gitlawb/OpenClaude", "kind": "documentation", "purpose": "Provider registration, agentModels/agentRouting and config precedence"}
+      ],
+      "adapters": [
+        {
+          "id": "openclaude-review-only",
+          "version_range": ">=0.0.0",
+          "template": "generic-review-fragment",
+          "notes": "Review-only fragment. Audit the exact installed release's schema before any manual merge; no active config writes."
+        }
+      ]
+    },
+    "claude-code": {
+      "display_name": "Anthropic Claude Code",
+      "version_request": "Ask the running Claude Code agent for its version. This engine does not execute shell commands to detect it.",
+      "official_sources": [
+        {"id": "claude-code-docs", "url": "https://docs.claude.com/en/docs/claude-code", "kind": "documentation", "purpose": "Settings, provider arrangements and supported model protocols"},
+        {"id": "claude-code-settings", "url": "https://docs.claude.com/en/docs/claude-code/settings", "kind": "documentation", "purpose": "Settings file schema and precedence"}
+      ],
+      "adapters": [
+        {
+          "id": "claude-code-review-only",
+          "version_range": ">=0.0.0",
+          "template": "generic-review-fragment",
+          "notes": "Review-only fragment. Reject OpenAI-only routes; verify documented provider terms and host schema before merge."
+        }
+      ]
+    }
+  }
+}

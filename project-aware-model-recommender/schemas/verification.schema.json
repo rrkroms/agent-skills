@@ -1,0 +1,19 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Route probe result",
+  "type": "object",
+  "required": ["provider_id", "model_id", "probe_type", "status", "checked_at", "free_entitlement_verified"],
+  "properties": {
+    "provider_id": {"type": "string"},
+    "provider_name": {"type": "string"},
+    "model_id": {"type": "string"},
+    "probe_type": {"const": "minimal-chat-completions"},
+    "status": {"enum": ["passed", "response-unconfirmed", "failed"]},
+    "http_status": {"type": ["integer", "null"]},
+    "checked_at": {"type": "string", "format": "date-time"},
+    "response_marker_found": {"type": "boolean"},
+    "free_entitlement_verified": {"const": false},
+    "note": {"type": "string"}
+  },
+  "additionalProperties": false
+}
