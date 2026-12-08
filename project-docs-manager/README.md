@@ -26,7 +26,7 @@ Say what you want in plain words:
 
 The **fast path** skips the approval stop only when all three are true: you named a preset or said "generate all"; every action creates a new file (nothing is updated or replaced); and nothing in the project profile is UNKNOWN.
 
-**Autonomous mode** is never chosen by the agent. The user asks for it for one run; it removes only the approval stop, never the audit, the evidence rules or the verification step.
+**Autonomous mode** is never chosen by the agent. The user asks for it for one run; it removes only the approval stop, never the audit, the evidence rules or the verification step. It runs Create and Update rows without further confirmation and falls back to the question only when a profile key is `UNKNOWN` or an interview question is unanswered; Replace still needs the user to name the file.
 
 ## Presets
 

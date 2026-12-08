@@ -64,7 +64,7 @@ Pick the mode and the preset from the user's message. Details are in `references
 | standard (default) | "document this project", "generate docs" | Steps 0 to 8 with the approval gate. |
 | fast | a preset name, or "generate all" or "full" | Like standard, but Step 4 skips the question when three safety conditions hold. |
 | resume | "continue", "resume" | Read the plan file and continue at Step 6. |
-| autonomous | "autonomous mode", "run autonomously", "no approval gate" | Like standard, but the user's explicit opt-in replaces the Step 4 gate: the audit still runs, then the default action set applies (Creates + Updates; Replace only when the user names the file). Hard safety rules stay binding. |
+| autonomous | "autonomous mode", "run autonomously", "no approval gate" | Like standard, but the user's explicit opt-in replaces the Step 4 gate: the audit still runs, then the default action set applies (Creates + Updates; Replace only when the user names the file). It falls back to the question only for an `UNKNOWN` profile key or an unanswered interview question. Hard safety rules stay binding. |
 
 Presets limit which catalog files are eligible: `full` (default), `minimal`, `api-only`, `core-only`, `lifecycle`, `custom`. `minimal` is for a small project (no entities, no API, no database) — it writes only 6 files instead of walking through 41 mostly-"Not applicable" rows. A preset never forces a file that has no evidence.
 
@@ -528,7 +528,7 @@ What it changes:
 
 - Step 4 skips Block 6 (the question). Still print Blocks 1 to 5 so the run can be checked afterwards.
 - The default action set applies: every Create and Update row runs. Replace runs only when the user named the file and said Replace.
-- If any profile key is `UNKNOWN`, an interview question is unanswered, or the table still has an Update or Replace the user has not seen, fall back to the standard question. Autonomy is not permission to guess.
+- If any profile key is `UNKNOWN` or an interview question is unanswered, fall back to the standard question. That is the only fallback: Create and Update rows need no further confirmation, and Replace stays excluded unless the user names it. Autonomy is not permission to guess.
 
 What it does not change:
 
