@@ -168,6 +168,8 @@ Every file has this line directly under the title:
 
 ## 6. Layout
 
-- Keep the layout flat: README.md and AGENTS.md at the repository root; all other docs in the existing docs folder, or in `docs/` if there is none. Do not create a folder per type unless the repository already does.
-- Existing files stay where they are and keep their names.
+- Every new managed doc except README.md and AGENTS.md lives in `<docs folder>` (the audit's `docs_folder`). Keep the layout flat inside that folder; do not create a folder per type unless the repository already groups docs that way.
+- README.md is written at the repository root. AGENTS.md is written at the root when it is created; an existing one is updated in place.
+- Existing files stay where they are and keep their names, even at the repository root.
+- Links are relative to the file that contains them: README.md links to the index with its real path (for example `docs/00_DOCS_INDEX.md`), and a file inside the docs folder links back to the root README as `../README.md`. A bare `00_DOCS_INDEX.md` in the root README is a broken link even when the name exists elsewhere.
 - The type lives in each file's header line and in the grouping of the index (00_DOCS_INDEX.md).

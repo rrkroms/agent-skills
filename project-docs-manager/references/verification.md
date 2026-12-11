@@ -21,7 +21,7 @@ Run it after every file (Step 6). Fix each problem before you start the next fil
 Then print one status line and mark the file `done` in the plan:
 
 ```text
-✓ <FILE> · <type> · <n> lines · UNKNOWN: <n> · PLANNED: <n> · PROPOSED: <n>
+✓ <docs folder>/<FILE> · <type> · <n> lines · UNKNOWN: <n> · PLANNED: <n> · PROPOSED: <n>
 ```
 
 ## 2. Consistency scan

@@ -176,13 +176,17 @@ Open `references/modes.md` (section 4). Create `<docs folder>/_PLAN.md` (`docs_f
 
 Open `references/diataxis.md`, `references/writing-standards.md`, `references/file-specs.md`, and `references/verification.md` (section 1).
 
-Write the approved files in catalog batch order (the Batch column; extras last in batch 9). For each file, one at a time:
+Write the approved files in catalog batch order (the Batch column; extras last in batch 9).
+
+**Output path.** Write every approved file to `<docs folder>/<FILE>.md`, using the folder recorded in the plan. `README.md` and `AGENTS.md` are the only managed docs created at the repository root; update an existing `AGENTS.md` in place. Create `<docs folder>` if it does not exist. Never create another managed doc at the repository root. If an approved file already exists at the root, leave it there, update it in place, and list it in the plan's `Root exceptions:` line (Step 5).
+
+For each file, one at a time:
 
 1. Read its row in the catalog (type, ownership) and its entry in `references/file-specs.md`.
 2. If the file uses a table that another file owns, open the owner and copy the block inside copy markers. Do not retype it.
 3. Write the file with the skeleton for its Diátaxis type. Every claim gets evidence or a tag.
 4. Run the per-file self-check. Fix problems before you go on.
-5. Mark the row `done` in the plan and print one status line: `✓ FILE · type · N lines · UNKNOWN: n · PLANNED: n · PROPOSED: n`.
+5. Mark the row `done` in the plan and print one status line with the resolved path: `✓ <docs folder>/<FILE> · type · N lines · UNKNOWN: n · PLANNED: n · PROPOSED: n`.
 
 Update means edit in place: keep accurate human-written content, fix what is stale, and add the missing skeleton sections and the header line. Replace means rewrite the whole file. After batch 9 and before the index: sweep GLOSSARY.md (an Update in place) and add every term that appears in two or more files but is missing. Write 00_DOCS_INDEX.md last, and list only files that exist. Write sequentially. Parallel writing is allowed only under the conditions in `references/modes.md` (section 6).
 
