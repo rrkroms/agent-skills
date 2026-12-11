@@ -104,7 +104,7 @@ Lock shape:
 
 1. **Capability check.** Can you list and read files in the project? If not, stop and ask the user to paste the file tree (2 levels deep), README.md, the manifest files, and the list of existing docs. Do not guess the project.
 2. **Mode and preset.** Choose them from the table above. If nothing matches, use standard and `full`. Open `references/modes.md` if a preset, the fast mode, or a project without source code applies.
-3. **Resume check.** If the user said "continue" or similar, and `docs/_PLAN.md` has `todo` rows, resume without asking and go to Step 6. If the user asked for a new run and an unfinished plan exists, ask one question: "Resume the unfinished plan, or start fresh?" If fresh, keep the old plan until the user approves the new one.
+3. **Resume check.** If the user said "continue" or similar, look for `_PLAN.md` in the project's docs-like folders (`docs`, `doc`, `documentation`, `wiki`, `adr`, `rfcs`, `specs`, `design`) or at the repository root. If more than one exists, ask which one. A plan with `todo` rows resumes without asking: use its `Docs folder:` for every write, then go to Step 6. If the user asked for a new run and an unfinished plan exists, ask one question: "Resume the unfinished plan, or start fresh?" If fresh, keep the old plan until the user approves the new one.
 
 ## Step 1 - Analyze the project
 
@@ -147,7 +147,7 @@ Open `references/audit-procedure.md` (section 5). Print exactly six blocks: (1) 
 > 2. `let me pick file-by-file`
 > 3. `stop`
 >
-> (I also keep a progress checklist at `docs/_PLAN.md`; delete it when you are done.)
+> (I also keep a progress checklist at `<docs folder>/_PLAN.md`; delete it when you are done.)
 
 Then **stop**. Your message ends there. Do not write any file.
 
@@ -170,7 +170,7 @@ Then, in place of Block 6, print `Fast path: <the reasons>. Writing now.` and go
 
 ## Step 5 - Save the plan
 
-Open `references/modes.md` (section 4). Create `docs/_PLAN.md` (create the folder if needed, or use the project's existing docs folder) with the frozen profile, the alias map, and one row for each approved file with status `todo`. This is the only file written before generation. If your context resets later, this file is how you continue.
+Open `references/modes.md` (section 4). Create `<docs folder>/_PLAN.md` (`docs_folder` from the profile; create the folder if it does not exist) with the docs folder, the root exceptions, the frozen profile, the alias map, and one row for each approved file with status `todo`. `Root exceptions` lists approved docs that already exist at the repository root and will be updated in place; use `none` when there are none. This is the only file written before generation. If your context resets later, this file is how you continue.
 
 ## Step 6 - Generate
 
@@ -191,16 +191,16 @@ Update means edit in place: keep accurate human-written content, fix what is sta
 Open `references/verification.md` (section 2). If you can run scripts, run (whichever of these your environment has):
 
 ```text
-python3 <skill folder>/scripts/check_docs.py --docs docs --plan docs/_PLAN.md
-python <skill folder>/scripts/check_docs.py --docs docs --plan docs/_PLAN.md
-py <skill folder>/scripts/check_docs.py --docs docs --plan docs/_PLAN.md
+python3 <skill folder>/scripts/check_docs.py --docs <docs folder> --plan <docs folder>/_PLAN.md
+python <skill folder>/scripts/check_docs.py --docs <docs folder> --plan <docs folder>/_PLAN.md
+py <skill folder>/scripts/check_docs.py --docs <docs folder> --plan <docs folder>/_PLAN.md
 ```
 
 If you cannot run scripts, do the same ten checks by hand from the checklist. Fix every error and run the check again (at most three rounds). Warnings are hints, not failures; still read them.
 
 ## Step 8 - Final report
 
-Print the report from `references/verification.md` (section 3). It lists files created, updated, replaced, and skipped with reasons; the mode and preset; the ten check results; every `[UNKNOWN: ...]` as a question for the user; files that need human review; and any secret you noticed (file name only). Remind the user that `docs/_PLAN.md` can be deleted.
+Print the report from `references/verification.md` (section 3). It lists files created, updated, replaced, and skipped with reasons; the mode and preset; the ten check results; every `[UNKNOWN: ...]` as a question for the user; files that need human review; and any secret you noticed (file name only). Remind the user that `<docs folder>/_PLAN.md` can be deleted.
 
 ## Reminders
 

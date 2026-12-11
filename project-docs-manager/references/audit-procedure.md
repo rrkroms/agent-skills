@@ -56,11 +56,14 @@ docs_quality: none | minimal | partial | complete
 Then add these free-text lines, one line each. You need them when you write the docs:
 
 - `name`: from the manifest name, the README heading, or the directory name.
+- `docs_folder`: the one folder that receives new docs, with the folder path as evidence.
 - `architecture_pattern`: for example MVC, layered, event-driven, microservices, monolith, plugin-based.
 - `key_entities`: the main domain objects.
 - `public_api`: endpoints, CLI commands, exported functions, or UI screens.
 - `data_flow`: input, processing, output.
 - `external_integrations`: databases, APIs, browsers, file systems, queues.
+
+Resolve `docs_folder` once, in this step, and reuse it everywhere (the plan, generation, verification): use an existing `docs`, `doc`, or `documentation` folder (prefer `docs` when more than one exists), otherwise `docs` and Step 5 creates it. Never use a special-purpose folder (`wiki`, `adr`, `rfcs`, `specs`, `design`) as the general docs target. Existing files stay where they are, even at the repository root; they are never moved to satisfy the layout.
 
 Example lines:
 
