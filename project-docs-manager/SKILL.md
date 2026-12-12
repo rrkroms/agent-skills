@@ -170,7 +170,7 @@ Then, in place of Block 6, print `Fast path: <the reasons>. Writing now.` and go
 
 ## Step 5 - Save the plan
 
-Open `references/modes.md` (section 4). Create `<docs folder>/_PLAN.md` (`docs_folder` from the profile; create the folder if it does not exist) with the docs folder, the root exceptions, the frozen profile, the alias map, and one row for each approved file with status `todo`. `Root exceptions` lists approved docs that already exist at the repository root and will be updated in place; use `none` when there are none. This is the only file written before generation. If your context resets later, this file is how you continue.
+Open `references/modes.md` (section 4). Create `<docs folder>/_PLAN.md` (`docs_folder` from the profile; create the folder if it does not exist) with the docs folder, the root exceptions, the frozen profile, the alias map, and one row for each approved file with status `todo`. `Root exceptions` lists approved docs that already exist at the repository root and will be updated in place; use `none` when there are none. This is the only file written before generation. If your context resets later, this file is how you continue. The check fails if `Docs folder:` or `Root exceptions:` is missing, or if `Docs folder:` does not match the `--docs` path.
 
 ## Step 6 - Generate
 

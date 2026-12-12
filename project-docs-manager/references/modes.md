@@ -118,7 +118,8 @@ Rules:
 
 - The `Approved:` line is mandatory and is written before any catalog file. On the fast path, write `Approved: fast path (<the reasons from section 2>)` instead of a user quote, since there was no explicit reply to quote.
 - The `Docs folder:` line is mandatory and records the resolved `<docs folder>`. Every generated file except `README.md` and `AGENTS.md` goes there; verification uses it for `--docs` and `--plan`.
-- `Root exceptions:` lists managed docs that already existed at the project root and are being updated in place, comma-separated, or `none`. New files are never written to the root (except `README.md` and `AGENTS.md`).
+- `Root exceptions:` is mandatory and lists managed docs that already existed at the project root and are being updated in place, comma-separated, or `none`. New files are never written to the root (except `README.md` and `AGENTS.md`).
+- The check script fails when either line is missing, and when `Docs folder:` does not match the `--docs` path.
 - One row for every approved file, in catalog batch order, extras last. Status is `todo`, `done`, or `blocked`.
 - After each file is written and self-checked, change its status to `done`. If a file cannot be finished, set `blocked` and say why in the final report.
 - Resume: find `_PLAN.md` in the project's docs-like folders (`docs`, `doc`, `documentation`, `wiki`, `adr`, `rfcs`, `specs`, `design`) or at the repository root. If more than one exists, ask which one. Read the plan and use its `Docs folder:` for every write and check; do not re-derive it. Tell the user "Resuming: <n> done, <m> todo." Skip Steps 1 to 5 and continue at Step 6 with the first `todo` row, using the frozen profile, the root exceptions, and the existing `Approved:` line. The user's earlier approval still holds for the rows in the plan.

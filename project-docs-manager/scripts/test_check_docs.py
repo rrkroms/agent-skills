@@ -28,6 +28,7 @@ CATALOG = """\
 PLAN = """\
 # Docs plan
 Approved: test
+Docs folder: docs
 Root exceptions: ARCHITECTURE.md
 """
 
@@ -63,6 +64,10 @@ class LayoutCheckTest(unittest.TestCase):
     def xref_issues(self, plan=None):
         _, issues, _, _, _ = self.scan(plan)
         return [issue for issue in issues if issue["check"] == "xrefs"]
+
+    def plan_issues(self, plan=None):
+        _, issues, _, _, _ = self.scan(plan)
+        return [issue for issue in issues if issue["check"] == "plan"]
 
     def test_flat_docs_pass(self):
         self.write("docs/GLOSSARY.md")
@@ -104,6 +109,43 @@ class LayoutCheckTest(unittest.TestCase):
         self.write("GLOSSARY.md")
         found, issues, _, _, _ = self.scan()
         self.assertEqual(check_docs.summarize(found, issues)["Layout violations"], 1)
+
+    def test_complete_plan_metadata_passes(self):
+        self.write("docs/GLOSSARY.md")
+        plan = self.write("docs/_PLAN.md", PLAN)
+        self.assertEqual(self.plan_issues(plan), [])
+
+    def test_plan_without_docs_folder_fails(self):
+        self.write("docs/GLOSSARY.md")
+        plan = self.write("docs/_PLAN.md",
+                          "# Docs plan\nApproved: test\nRoot exceptions: none\n")
+        issues = self.plan_issues(plan)
+        self.assertEqual(len(issues), 1)
+        self.assertIn("Docs folder", issues[0]["message"])
+
+    def test_plan_without_root_exceptions_fails(self):
+        self.write("docs/GLOSSARY.md")
+        plan = self.write("docs/_PLAN.md",
+                          "# Docs plan\nApproved: test\nDocs folder: docs\n")
+        issues = self.plan_issues(plan)
+        self.assertEqual(len(issues), 1)
+        self.assertIn("Root exceptions", issues[0]["message"])
+
+    def test_plan_docs_folder_mismatch_fails(self):
+        self.write("docs/GLOSSARY.md")
+        plan = self.write(
+            "docs/_PLAN.md",
+            "# Docs plan\nApproved: test\nDocs folder: documentation\nRoot exceptions: none\n",
+        )
+        issues = self.plan_issues(plan)
+        self.assertEqual(len(issues), 1)
+        self.assertIn("does not match", issues[0]["message"])
+
+    def test_summary_reports_missing_plan_metadata(self):
+        plan = self.write("docs/_PLAN.md",
+                          "# Docs plan\nApproved: test\nRoot exceptions: none\n")
+        found, issues, _, _, _ = self.scan(plan)
+        self.assertEqual(check_docs.summarize(found, issues)["Plan metadata"], "missing")
 
     def test_relative_link_to_root_readme_passes(self):
         self.write("README.md")

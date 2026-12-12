@@ -32,7 +32,7 @@ The **fast path** skips the approval stop only when all four are true: you named
 
 Generated docs are written to `<docs folder>/`: the project's existing `docs`, `doc`, or `documentation` folder, or `docs/` when there is none. `README.md` and `AGENTS.md` stay at the repository root. The layout inside that folder is flat by default; an existing categorized tree is left as it is, and no existing file is moved.
 
-Links are relative to the file that contains them, so the root README points to `docs/00_DOCS_INDEX.md` and the index points back to `../README.md`. `check_docs.py` reports a layout error if a managed doc appears at the repository root, except for pre-existing root docs listed in the plan's `Root exceptions:` line.
+Links are relative to the file that contains them, so the root README points to `docs/00_DOCS_INDEX.md` and the index points back to `../README.md`. `check_docs.py` reports a layout error if a managed doc appears at the repository root, except for pre-existing root docs listed in the plan's `Root exceptions:` line. The plan file records `Docs folder:` and `Root exceptions:`; the scan fails if either line is missing or if `Docs folder:` does not match `--docs`.
 
 ## Presets
 

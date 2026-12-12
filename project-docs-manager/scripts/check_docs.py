@@ -18,12 +18,12 @@ What it checks (the eleven checks of references/verification.md):
     7 naming, placeholders, fences, index   hygiene
     8 secrets        no real credential, token, key, or password anywhere in the file
     9 citations      every cited project path actually exists, unless tagged
-    10 approval      the plan file records the user's approval reply
+    10 plan, approval  the plan records the approval, the docs folder, and the root exceptions
     11 layout        no managed doc is written at the repository root
 
 Exit code: 0 = PASS (no errors), 1 = FAIL (at least one error), 2 = bad usage.
-Secrets are always errors. Unverified citations and a missing approval record are
-warnings and never fail the run on their own, unless --strict is given.
+Secrets and missing plan metadata are errors. Unverified citations and a missing
+approval record are warnings and never fail the run on their own, unless --strict is given.
 """
 
 import argparse
@@ -100,6 +100,7 @@ PLAN_ROW_RE = re.compile(
     r"^\|\s*\d+\s*\|\s*([A-Za-z0-9_.\-]+\.md)\s*\|\s*(Tutorial|How-to|Reference|Explanation)\s*\|"
     r"\s*([A-Za-z]+)\s*\|\s*(todo|done|blocked)\s*\|", re.I)
 ALIAS_RE = re.compile(r"^\s*([A-Za-z0-9_.\-]+\.md)\s*(?:->|→)\s*([A-Za-z0-9_.\-]+\.md)\s*$")
+DOCS_FOLDER_RE = re.compile(r"^Docs folder:\s*(.*?)\s*$", re.I)
 ROOT_EXCEPTIONS_RE = re.compile(r"^Root exceptions:\s*(.*?)\s*$", re.I)
 TOKEN_RE = re.compile(r"\b[A-Z0-9][A-Z0-9_]*\.md\b")
 LINK_RE = re.compile(r"\]\(([^)#\s]+\.md)(?:#[^)]*)?\)")
@@ -210,8 +211,13 @@ def load_catalog(path):
     return catalog
 
 
+def empty_plan_meta():
+    return {"root_exceptions": [], "has_root_exceptions": False,
+            "docs_folder": None, "has_docs_folder": False}
+
+
 def load_plan(path):
-    rows, aliases, meta = [], {}, {"root_exceptions": []}
+    rows, aliases, meta = [], {}, empty_plan_meta()
     for line in read_lines(path):
         match = PLAN_ROW_RE.match(line)
         if match:
@@ -222,8 +228,16 @@ def load_plan(path):
         if match:
             aliases[match.group(1)] = match.group(2)
             continue
+        match = DOCS_FOLDER_RE.match(line)
+        if match:
+            meta["has_docs_folder"] = True
+            value = match.group(1).strip().strip("`")
+            if value:
+                meta["docs_folder"] = value
+            continue
         match = ROOT_EXCEPTIONS_RE.match(line)
         if match:
+            meta["has_root_exceptions"] = True
             value = match.group(1).strip()
             if value and value.lower() not in ("none", "-", "n/a"):
                 meta["root_exceptions"] = [name.strip().strip("`")
@@ -303,13 +317,32 @@ def scan(args):
     catalog = load_catalog(catalog_path) if catalog_path.is_file() else {}
     plan_path = Path(args.plan) if args.plan else docs_dir / "_PLAN.md"
     plan_rows, aliases, plan_meta = (load_plan(plan_path) if plan_path.is_file()
-                                     else ([], {}, {"root_exceptions": []}))
+                                     else ([], {}, empty_plan_meta()))
 
-    # 10 approval - warning only, never fails the run on its own
+    # 10 plan file - the approval reply stays a warning; the two resume fields are errors
     if plan_path.is_file():
         if not re.search(r"(?m)^Approved:\s*\S", "\n".join(read_lines(plan_path))):
             add("warn", "approval", plan_path.name, 0,
                 "no 'Approved:' line in the plan file; the user's approval reply is not recorded")
+        if not plan_meta.get("has_docs_folder"):
+            add("error", "plan", plan_path.name, 0,
+                "no 'Docs folder:' line in the plan file; record the folder every managed doc goes to")
+        elif not plan_meta.get("docs_folder"):
+            add("error", "plan", plan_path.name, 0,
+                "the 'Docs folder:' line in the plan file is empty")
+        else:
+            recorded = plan_meta["docs_folder"]
+            try:
+                recorded_path = (root / recorded).resolve()
+            except OSError:
+                recorded_path = None
+            if recorded_path != docs_dir.resolve():
+                add("error", "plan", plan_path.name, 0,
+                    "the plan's 'Docs folder: %s' does not match --docs %s"
+                    % (recorded, args.docs))
+        if not plan_meta.get("has_root_exceptions"):
+            add("error", "plan", plan_path.name, 0,
+                "no 'Root exceptions:' line in the plan file; use 'none' when there are none")
     else:
         add("warn", "approval", "_PLAN.md", 0,
             "no plan file found at %s; cannot confirm the user's approval was recorded" % plan_path)
@@ -563,7 +596,7 @@ def scan(args):
             if name != index_name and name not in listed:
                 add("warn", "index", index_name, 0, "%s is not listed in the index" % name)
 
-    return found, issues, tags, catalog_path if catalog else None, plan_path if plan_rows or aliases else None
+    return found, issues, tags, catalog_path if catalog else None, plan_path if plan_path.is_file() else None
 
 
 def summarize(found, issues):
@@ -582,6 +615,7 @@ def summarize(found, issues):
         "Hygiene issues": count("naming", "placeholders", "fences", "index"),
         "Secrets found": count("secrets"),
         "Unverified citations": count("citations"),
+        "Plan metadata": "missing" if count("plan") else "ok",
         "Approval recorded": "no" if count("approval") else "yes",
     }
 
