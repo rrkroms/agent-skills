@@ -34,13 +34,13 @@ With a shell and the skill folder, run the script (use whichever of these your e
 python3 <skill folder>/scripts/check_docs.py --docs <docs folder> --plan <docs folder>/_PLAN.md
 ```
 
-It exits 0 for PASS and 1 for FAIL. Errors must be fixed. Warnings are hints: read each one and fix it or decide it is fine. Without a shell, do the ten checks by hand.
+It exits 0 for PASS and 1 for FAIL. Errors must be fixed. Warnings are hints: read each one and fix it or decide it is fine. Without a shell, do the eleven checks by hand.
 
 | # | Check | By hand | Script part |
 |---|---|---|---|
 | 1 | File completeness | Every file in the plan exists and has real content. List the missing ones. | completeness |
 | 2 | Terminology | Each GLOSSARY term is used with one meaning. Search the docs for every word in the "Avoid" column. | terminology |
-| 3 | Cross-references | Every doc file named in a doc exists. List the broken ones. | xrefs |
+| 3 | Cross-references | Every doc file named in a doc exists, and every relative link resolves from the file that contains it. List the broken ones. | xrefs |
 | 4 | Contradictions | Compare every copy block with its owner block. Compare any entity, state machine, requirement, or error code that appears in two files. | copies |
 | 5 | Diátaxis purity | The header type matches the catalog. The right skeleton's headings exist (the file's variant, if it has one). The red flags in `diataxis.md` section 3 do not appear. | header, sections, purity |
 | 6 | Single source of truth | Each definition has one owner. Every other copy sits inside markers. | duplicates |
@@ -48,12 +48,14 @@ It exits 0 for PASS and 1 for FAIL. Errors must be fixed. Warnings are hints: re
 | 8 | Secrets | No file contains anything that looks like a real credential, token, key, or password (`writing-standards.md` section 10). | secrets |
 | 9 | Grounding | Every cited project path (a backtick-quoted file path with a code or config extension) actually exists in the project, unless the line is tagged `[PLANNED]`, `[PROPOSED]`, or `[UNKNOWN:`. | citations |
 | 10 | Approval recorded | The plan file has an `Approved:` line. | approval |
+| 11 | Layout | No managed doc sits at the repository root except `README.md`, `AGENTS.md`, and files listed in the plan's `Root exceptions:`. | layout |
 
 Summary (the script prints this; print it by hand if you have no shell):
 
 ```text
 Total files checked: <n>
 Files missing: <n>
+Layout violations: <n>
 Terminology issues: <n>
 Broken references: <n>
 Contradictions: <n>
@@ -66,7 +68,7 @@ Approval recorded: yes | no
 Overall status: PASS or FAIL
 ```
 
-A run fails (exit 1) when it has any error-level finding: a missing file, a broken reference, a contradiction, a quadrant violation, a duplicate definition, a fence or placeholder problem, or a secret. Unverified citations and a missing approval record are warnings — read them, but they do not by themselves fail the run.
+A run fails (exit 1) when it has any error-level finding: a missing file, a broken reference, a contradiction, a quadrant violation, a duplicate definition, a fence or placeholder problem, a layout violation (a managed doc at the repository root), or a secret. Unverified citations and a missing approval record are warnings — read them, but they do not by themselves fail the run.
 
 ## 3. Final report
 

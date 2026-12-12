@@ -200,11 +200,11 @@ python <skill folder>/scripts/check_docs.py --docs <docs folder> --plan <docs fo
 py <skill folder>/scripts/check_docs.py --docs <docs folder> --plan <docs folder>/_PLAN.md
 ```
 
-If you cannot run scripts, do the same ten checks by hand from the checklist. Fix every error and run the check again (at most three rounds). Warnings are hints, not failures; still read them.
+If you cannot run scripts, do the same eleven checks by hand from the checklist. Fix every error and run the check again (at most three rounds). Warnings are hints, not failures; still read them.
 
 ## Step 8 - Final report
 
-Print the report from `references/verification.md` (section 3). It lists files created, updated, replaced, and skipped with reasons; the mode and preset; the ten check results; every `[UNKNOWN: ...]` as a question for the user; files that need human review; and any secret you noticed (file name only). Remind the user that `<docs folder>/_PLAN.md` can be deleted.
+Print the report from `references/verification.md` (section 3). It lists files created, updated, replaced, and skipped with reasons; the mode and preset; the eleven check results; every `[UNKNOWN: ...]` as a question for the user; files that need human review; and any secret you noticed (file name only). Remind the user that `<docs folder>/_PLAN.md` can be deleted.
 
 ## Reminders
 
