@@ -9,7 +9,7 @@ It works for any project type, with or without source code, with or without exis
 1. **Audit.** Reads the project, builds an evidence-based profile, scores a catalog of 41 doc files, checks which docs already exist and whether they are up to date, and prints one report table.
 2. **Gate.** Stops and asks before it writes anything. A fast path skips the stop only in safe cases (see below). Autonomous mode skips the stop only when the user explicitly opts in.
 3. **Generate.** Writes the approved docs in dependency order, one file at a time. Each file is self-contained, has exactly one Diátaxis type, and includes pseudocode for its key algorithms.
-4. **Verify.** Runs ten consistency checks (a script, or a checklist by hand) and prints a final report.
+4. **Verify.** Runs eleven consistency checks (a script, or a checklist by hand) and prints a final report.
 
 ## How to use it
 
@@ -21,12 +21,18 @@ Say what you want in plain words:
 | "Document this project" | Audit, then the question, then generation after your answer. |
 | "Document this project, api-only preset" | The `api-only` preset limits the catalog. |
 | "Generate all docs" | Fast path when it is safe; otherwise the question. |
-| "Continue the docs" | Resumes from `docs/_PLAN.md`. |
+| "Continue the docs" | Resumes from the plan file in the project's docs folder. |
 | "Autonomous mode" | The user's explicit opt-in replaces the approval stop; the audit still runs and hard safety rules still hold. |
 
 The **fast path** skips the approval stop only when all four are true: you named a preset or said "generate all" (or "full"); every action creates a new file (nothing is updated or replaced); nothing in the project profile is UNKNOWN and no interview question is unanswered; and the table has 15 or fewer Create rows unless you said "no limit".
 
 **Autonomous mode** is never chosen by the agent. The user asks for it for one run; it removes only the approval stop, never the audit, the evidence rules or the verification step. It runs Create and Update rows without further confirmation and falls back to the question only when a profile key is `UNKNOWN` or an interview question is unanswered; Replace still needs the user to name the file.
+
+## Output layout
+
+Generated docs are written to `<docs folder>/`: the project's existing `docs`, `doc`, or `documentation` folder, or `docs/` when there is none. `README.md` and `AGENTS.md` stay at the repository root. The layout inside that folder is flat by default; an existing categorized tree is left as it is, and no existing file is moved.
+
+Links are relative to the file that contains them, so the root README points to `docs/00_DOCS_INDEX.md` and the index points back to `../README.md`. `check_docs.py` reports a layout error if a managed doc appears at the repository root, except for pre-existing root docs listed in the plan's `Root exceptions:` line.
 
 ## Presets
 
@@ -65,6 +71,7 @@ repo root
 │   │   └── installed.json       installed extensions and pinned versions
 │   └── scripts/
 │       ├── check_docs.py        the consistency scan
+│       ├── test_check_docs.py   tests for the layout and link checks
 │       └── build_all_in_one.py  builds the single-file edition
 └── skill-extensions/            extension content; not copied with the skill
     └── commit-messages/
@@ -82,11 +89,13 @@ The skill itself installs nothing and downloads nothing on its own. The one exce
 
 ## Scripts
 
-Both scripts need Python 3.8 or newer and no other packages. Use whichever command your environment has: `python3`, `python`, or (on Windows) `py`.
+The scripts and tests need Python 3.8 or newer and no other packages. Use whichever command your environment has: `python3`, `python`, or (on Windows) `py`.
 
 ```text
 python3 scripts/check_docs.py --docs docs --plan docs/_PLAN.md
 python3 scripts/build_all_in_one.py
 ```
 
-`check_docs.py` exits 0 for PASS and 1 for FAIL. Run `build_all_in_one.py` after you edit `SKILL.md` or anything in `references/`, so the single-file edition never drifts. It writes `project-docs-manager.ALL-IN-ONE.md` inside this folder — don't edit that output by hand.
+`check_docs.py` exits 0 for PASS and 1 for FAIL. In the first command, `docs` stands for the `<docs folder>` chosen in the audit (for example `documentation`); replace both paths with that folder. Run `build_all_in_one.py` after you edit `SKILL.md` or anything in `references/`, so the single-file edition never drifts. It writes `project-docs-manager.ALL-IN-ONE.md` inside this folder — don't edit that output by hand.
+
+The tests use the standard library only: `python3 -m unittest discover -s scripts -p "test_*.py"` from this folder.
