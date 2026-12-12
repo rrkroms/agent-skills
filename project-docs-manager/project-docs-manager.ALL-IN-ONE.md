@@ -827,7 +827,7 @@ Forbidden: options, alternatives, and design rationale.
 
 ### AGENTS.md (How-to)
 Contains: rules for AI coding agents. The "Steps" section is the workflow for every task (read the docs, plan, change, test, update the docs). Add sections for each rule group: what to read first, identity rules, architecture rules, state-machine rules, error handling, testing requirements, documentation rules, security rules, file locations, forbidden actions.
-Forbidden: rules that contradict a spec; rules with no reason given.
+Forbidden: rules that contradict a spec; rules with no reason given; a command that belongs to the docs generator rather than the project.
 
 ### CONTEXT.md (Explanation)
 Contains: a compact digest: project identity, one text architecture diagram, the core abstraction chain, an identity-model summary, key behaviors, and a reading order (which docs to read for which task). It adds no new facts: every statement must appear in the file that owns it.
@@ -1212,6 +1212,7 @@ Run it after every file (Step 6). Fix each problem before you start the next fil
 9. The file has no content of another Diátaxis type (compare with the "Never put in it" column).
 10. Reference files have a Forbidden section; pluggable parts have Extension points (or `none`); the suggested stack appears only on the exact files `writing-standards.md` section 9 names.
 11. No real secret, token, key, or password appears anywhere in the file, including inside examples (`writing-standards.md` section 10).
+12. In a How-to or Tutorial, each numbered step is one action, and the command in its code block is the action the step names. Trace the commands in the order written: the working directory is stated, every tool and package is available by that step, and a `src/` layout is installed or on the path before a test imports the package. Use the project's commands, not the docs generator's scripts.
 
 Then print one status line and mark the file `done` in the plan:
 
