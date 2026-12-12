@@ -494,9 +494,10 @@ def scan(args):
             for target in LINK_RE.findall(l):
                 if target.startswith(("http://", "https://", "mailto:")) or target in seen:
                     continue
-                if not (path.parent / target).resolve().exists() and Path(target).name not in resolvable:
+                if not (path.parent / target).resolve().is_file():
                     seen.add(target)
-                    add("error", "xrefs", name, n, "broken link: %s does not exist" % target)
+                    add("error", "xrefs", name, n,
+                        "broken link: %s does not resolve from %s" % (target, path.parent))
 
         # 9 citations (grounding) - warning only, never fails the run on its own
         seen_cites = set()

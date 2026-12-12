@@ -22,6 +22,7 @@ CATALOG = """\
 | 2 | README.md | Explanation | 9 | Always | Owns: overview |
 | 3 | AGENTS.md | How-to | 9 | Always | Owns: rules |
 | 4 | ARCHITECTURE.md | Explanation | 2 | Always | Owns: design |
+| 5 | 00_DOCS_INDEX.md | Reference | 10 | Always | Owns: index |
 """
 
 PLAN = """\
@@ -58,6 +59,10 @@ class LayoutCheckTest(unittest.TestCase):
     def layout_issues(self, plan=None):
         _, issues, _, _, _ = self.scan(plan)
         return [issue for issue in issues if issue["check"] == "layout"]
+
+    def xref_issues(self, plan=None):
+        _, issues, _, _, _ = self.scan(plan)
+        return [issue for issue in issues if issue["check"] == "xrefs"]
 
     def test_flat_docs_pass(self):
         self.write("docs/GLOSSARY.md")
@@ -99,6 +104,23 @@ class LayoutCheckTest(unittest.TestCase):
         self.write("GLOSSARY.md")
         found, issues, _, _, _ = self.scan()
         self.assertEqual(check_docs.summarize(found, issues)["Layout violations"], 1)
+
+    def test_relative_link_to_root_readme_passes(self):
+        self.write("README.md")
+        self.write("docs/00_DOCS_INDEX.md", "# Index\n\n[README](../README.md)\n")
+        self.assertEqual(self.xref_issues(), [])
+
+    def test_relative_link_to_sibling_passes(self):
+        self.write("docs/GLOSSARY.md")
+        self.write("docs/00_DOCS_INDEX.md", "# Index\n\n[Glossary](GLOSSARY.md)\n")
+        self.assertEqual(self.xref_issues(), [])
+
+    def test_bare_name_does_not_resolve_from_a_subfolder(self):
+        self.write("README.md")
+        self.write("docs/00_DOCS_INDEX.md", "# Index\n\n[README](README.md)\n")
+        issues = self.xref_issues()
+        self.assertEqual(len(issues), 1)
+        self.assertIn("broken link", issues[0]["message"])
 
 
 if __name__ == "__main__":
