@@ -169,7 +169,7 @@ Then, in place of Block 6, print `Fast path: <the reasons>. Writing now.` and go
 
 ## Step 5 - Save the plan
 
-Open `references/modes.md` (section 4). Create `<docs folder>/_PLAN.md` (`docs_folder` from the profile; create the folder if it does not exist) with the docs folder, the root exceptions, the frozen profile, the alias map, and one row for each approved file with status `todo`. `Root exceptions` lists approved docs that already exist at the repository root and will be updated in place; use `none` when there are none. This is the only file written before generation. If your context resets later, this file is how you continue.
+Open `references/modes.md` (section 4). Create `<docs folder>/_PLAN.md` (`docs_folder` from the profile; create the folder if it does not exist) with the docs folder, the root exceptions, the frozen profile, the alias map, and one row for each approved file with status `todo`. `Root exceptions` lists approved docs that already exist at the repository root and will be updated in place; use `none` when there are none. This is the only file written before generation. If your context resets later, this file is how you continue. The check fails if `Docs folder:` or `Root exceptions:` is missing, or if `Docs folder:` does not match the `--docs` path.
 
 ## Step 6 - Generate
 
@@ -596,7 +596,8 @@ Rules:
 
 - The `Approved:` line is mandatory and is written before any catalog file. On the fast path, write `Approved: fast path (<the reasons from section 2>)` instead of a user quote, since there was no explicit reply to quote.
 - The `Docs folder:` line is mandatory and records the resolved `<docs folder>`. Every generated file except `README.md` and `AGENTS.md` goes there; verification uses it for `--docs` and `--plan`.
-- `Root exceptions:` lists managed docs that already existed at the project root and are being updated in place, comma-separated, or `none`. New files are never written to the root (except `README.md` and `AGENTS.md`).
+- `Root exceptions:` is mandatory and lists managed docs that already existed at the project root and are being updated in place, comma-separated, or `none`. New files are never written to the root (except `README.md` and `AGENTS.md`).
+- The check script fails when either line is missing, and when `Docs folder:` does not match the `--docs` path.
 - One row for every approved file, in catalog batch order, extras last. Status is `todo`, `done`, or `blocked`.
 - After each file is written and self-checked, change its status to `done`. If a file cannot be finished, set `blocked` and say why in the final report.
 - Resume: find `_PLAN.md` in the project's docs-like folders (`docs`, `doc`, `documentation`, `wiki`, `adr`, `rfcs`, `specs`, `design`) or at the repository root. If more than one exists, ask which one. Read the plan and use its `Docs folder:` for every write and check; do not re-derive it. Tell the user "Resuming: <n> done, <m> todo." Skip Steps 1 to 5 and continue at Step 6 with the first `todo` row, using the frozen profile, the root exceptions, and the existing `Approved:` line. The user's earlier approval still holds for the rows in the plan.
@@ -1241,7 +1242,7 @@ It exits 0 for PASS and 1 for FAIL. Errors must be fixed. Warnings are hints: re
 | 7 | Naming and hygiene | Filenames follow the convention. No TBD, TODO, or `...` placeholders. Code fences are balanced. The index lists every doc. | naming, placeholders, fences, index |
 | 8 | Secrets | No file contains anything that looks like a real credential, token, key, or password (`writing-standards.md` section 10). | secrets |
 | 9 | Grounding | Every cited project path (a backtick-quoted file path with a code or config extension) actually exists in the project, unless the line is tagged `[PLANNED]`, `[PROPOSED]`, or `[UNKNOWN:`. | citations |
-| 10 | Approval recorded | The plan file has an `Approved:` line. | approval |
+| 10 | Plan file | The plan file has an `Approved:` line, a `Docs folder:` line that matches the folder being checked, and a `Root exceptions:` line (`none` when there are none). | plan, approval |
 | 11 | Layout | No managed doc sits at the repository root except `README.md`, `AGENTS.md`, and files listed in the plan's `Root exceptions:`. | layout |
 
 Summary (the script prints this; print it by hand if you have no shell):
@@ -1258,11 +1259,12 @@ Duplicate definitions: <n>
 Hygiene issues: <n>
 Secrets found: <n>
 Unverified citations: <n>
+Plan metadata: ok | missing
 Approval recorded: yes | no
 Overall status: PASS or FAIL
 ```
 
-A run fails (exit 1) when it has any error-level finding: a missing file, a broken reference, a contradiction, a quadrant violation, a duplicate definition, a fence or placeholder problem, a layout violation (a managed doc at the repository root), or a secret. Unverified citations and a missing approval record are warnings — read them, but they do not by themselves fail the run.
+A run fails (exit 1) when it has any error-level finding: a missing file, a broken reference, a contradiction, a quadrant violation, a duplicate definition, a fence or placeholder problem, a layout violation (a managed doc at the repository root), a missing or mismatched `Docs folder:` line, a missing `Root exceptions:` line, or a secret. Unverified citations and a missing approval record are warnings — read them, but they do not by themselves fail the run.
 
 ## 3. Final report
 
