@@ -8,7 +8,7 @@ Usage:
                          [--catalog PATH/TO/references/catalog.md]
                          [--expect FILE.md ...] [--strict] [--json]
 
-What it checks (the ten checks of references/verification.md):
+What it checks (the eleven checks of references/verification.md):
     1 completeness   every file in the plan (or --expect) exists and has content
     2 terminology    words in the GLOSSARY "Avoid" column are not used
     3 xrefs          every doc file that a doc mentions exists
@@ -19,6 +19,7 @@ What it checks (the ten checks of references/verification.md):
     8 secrets        no real credential, token, key, or password anywhere in the file
     9 citations      every cited project path actually exists, unless tagged
     10 approval      the plan file records the user's approval reply
+    11 layout        no managed doc is written at the repository root
 
 Exit code: 0 = PASS (no errors), 1 = FAIL (at least one error), 2 = bad usage.
 Secrets are always errors. Unverified citations and a missing approval record are
@@ -99,6 +100,7 @@ PLAN_ROW_RE = re.compile(
     r"^\|\s*\d+\s*\|\s*([A-Za-z0-9_.\-]+\.md)\s*\|\s*(Tutorial|How-to|Reference|Explanation)\s*\|"
     r"\s*([A-Za-z]+)\s*\|\s*(todo|done|blocked)\s*\|", re.I)
 ALIAS_RE = re.compile(r"^\s*([A-Za-z0-9_.\-]+\.md)\s*(?:->|→)\s*([A-Za-z0-9_.\-]+\.md)\s*$")
+ROOT_EXCEPTIONS_RE = re.compile(r"^Root exceptions:\s*(.*?)\s*$", re.I)
 TOKEN_RE = re.compile(r"\b[A-Z0-9][A-Z0-9_]*\.md\b")
 LINK_RE = re.compile(r"\]\(([^)#\s]+\.md)(?:#[^)]*)?\)")
 DEF_OPEN = re.compile(r"<!--\s*def:(?P<id>[\w.\-]+)\s*-->")
@@ -209,7 +211,7 @@ def load_catalog(path):
 
 
 def load_plan(path):
-    rows, aliases = [], {}
+    rows, aliases, meta = [], {}, {"root_exceptions": []}
     for line in read_lines(path):
         match = PLAN_ROW_RE.match(line)
         if match:
@@ -219,7 +221,14 @@ def load_plan(path):
         match = ALIAS_RE.match(line)
         if match:
             aliases[match.group(1)] = match.group(2)
-    return rows, aliases
+            continue
+        match = ROOT_EXCEPTIONS_RE.match(line)
+        if match:
+            value = match.group(1).strip()
+            if value and value.lower() not in ("none", "-", "n/a"):
+                meta["root_exceptions"] = [name.strip().strip("`")
+                                           for name in value.split(",") if name.strip()]
+    return rows, aliases, meta
 
 
 def glossary_avoid(lines):
@@ -293,7 +302,8 @@ def scan(args):
     catalog_path = Path(args.catalog) if args.catalog else default_catalog
     catalog = load_catalog(catalog_path) if catalog_path.is_file() else {}
     plan_path = Path(args.plan) if args.plan else docs_dir / "_PLAN.md"
-    plan_rows, aliases = load_plan(plan_path) if plan_path.is_file() else ([], {})
+    plan_rows, aliases, plan_meta = (load_plan(plan_path) if plan_path.is_file()
+                                     else ([], {}, {"root_exceptions": []}))
 
     # 10 approval - warning only, never fails the run on its own
     if plan_path.is_file():
@@ -310,6 +320,7 @@ def scan(args):
     reverse_alias = {alias: cat for cat, alias in aliases.items()}
 
     managed = set(catalog) | {r["file"] for r in plan_rows} | set(aliases.values())
+    root_exceptions = set(plan_meta.get("root_exceptions", []))
 
     def is_managed(name):
         if name in managed or name == "DEPLOYMENT.md" or re.fullmatch(r"HOWTO_[A-Z0-9_]+\.md", name):
@@ -344,6 +355,16 @@ def scan(args):
             if row["file"] in (name, cat):
                 return row["type"]
         return None
+
+    # 11 layout - a managed doc belongs under the docs folder, never at the root
+    if docs_dir.resolve() != root.resolve():
+        for name in sorted(managed):
+            if name in ("README.md", "AGENTS.md") or name in root_exceptions:
+                continue
+            if (root / name).is_file():
+                add("error", "layout", name, 0,
+                    "managed doc written at the repository root; expected %s"
+                    % (Path(args.docs) / name))
 
     # 1 completeness
     expected = {}
@@ -551,6 +572,7 @@ def summarize(found, issues):
     return {
         "Total files checked": len(found),
         "Files missing": count("completeness", prefix="missing"),
+        "Layout violations": count("layout"),
         "Terminology issues": count("terminology"),
         "Broken references": count("xrefs"),
         "Contradictions": count("copies"),
