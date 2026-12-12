@@ -187,7 +187,7 @@ Forbidden: options, alternatives, and design rationale.
 
 ### AGENTS.md (How-to)
 Contains: rules for AI coding agents. The "Steps" section is the workflow for every task (read the docs, plan, change, test, update the docs). Add sections for each rule group: what to read first, identity rules, architecture rules, state-machine rules, error handling, testing requirements, documentation rules, security rules, file locations, forbidden actions.
-Forbidden: rules that contradict a spec; rules with no reason given.
+Forbidden: rules that contradict a spec; rules with no reason given; a command that belongs to the docs generator rather than the project.
 
 ### CONTEXT.md (Explanation)
 Contains: a compact digest: project identity, one text architecture diagram, the core abstraction chain, an identity-model summary, key behaviors, and a reading order (which docs to read for which task). It adds no new facts: every statement must appear in the file that owns it.

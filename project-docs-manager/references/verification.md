@@ -17,6 +17,7 @@ Run it after every file (Step 6). Fix each problem before you start the next fil
 9. The file has no content of another Diátaxis type (compare with the "Never put in it" column).
 10. Reference files have a Forbidden section; pluggable parts have Extension points (or `none`); the suggested stack appears only on the exact files `writing-standards.md` section 9 names.
 11. No real secret, token, key, or password appears anywhere in the file, including inside examples (`writing-standards.md` section 10).
+12. In a How-to or Tutorial, each numbered step is one action, and the command in its code block is the action the step names. Trace the commands in the order written: the working directory is stated, every tool and package is available by that step, and a `src/` layout is installed or on the path before a test imports the package. Use the project's commands, not the docs generator's scripts.
 
 Then print one status line and mark the file `done` in the plan:
 
