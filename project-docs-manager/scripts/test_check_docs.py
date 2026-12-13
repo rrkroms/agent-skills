@@ -371,6 +371,14 @@ class CategorizedLayoutTest(unittest.TestCase):
         self.assertTrue(any("use 'flat' or 'categorized'" in issue["message"]
                             for issue in issues))
 
+    def test_invalid_layout_reports_once_without_target_mismatches(self):
+        self.write("docs/api/API_SPEC.md")
+        plan = self.plan(
+            ["| 1 | API_SPEC.md | Reference | Create | done | docs/api/API_SPEC.md |\n"],
+            layout="grid")
+        self.assertEqual(self.issues(plan, "layout"), [])
+        self.assertEqual(len(self.issues(plan, "plan")), 1)
+
     def test_flat_create_target_must_stay_flat(self):
         self.write("docs/api/API_SPEC.md")
         plan = self.plan(

@@ -505,8 +505,9 @@ def scan(args):
 
     # 12 targets - the plan's Target column is the authoritative output path
     layout = plan_meta.get("layout") or "flat"
+    layout_valid = not plan_meta.get("has_layout") or plan_meta.get("layout") in LAYOUT_VALUES
     if plan_path.is_file():
-        if plan_meta.get("has_layout") and plan_meta.get("layout") not in LAYOUT_VALUES:
+        if not layout_valid:
             add("error", "plan", plan_path.name, 0,
                 "the 'layout:' line says %r; use 'flat' or 'categorized'"
                 % (plan_meta.get("layout") or ""))
@@ -530,7 +531,7 @@ def scan(args):
                 add("error", "layout", row["file"], 0,
                     "Target %s does not exist; the file must be written at the planned path" % target)
                 continue
-            if row["action"].lower() == "create":
+            if layout_valid and row["action"].lower() == "create":
                 want = planned_target(row, aliases, categories,
                                       plan_meta.get("docs_folder"), layout)
                 if want and target != want:
