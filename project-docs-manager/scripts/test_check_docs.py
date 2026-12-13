@@ -291,5 +291,63 @@ class LayoutCheckTest(unittest.TestCase):
         self.assertIn("Overall status: FAIL", text)
 
 
+class PlanLayoutParsingTest(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.root = Path(self.tmp.name)
+
+    def tearDown(self):
+        self.tmp.cleanup()
+
+    def parse(self, text):
+        plan = self.root / "_PLAN.md"
+        plan.write_text(text, encoding="utf-8")
+        return check_docs.load_plan(plan)
+
+    def test_flat_plan_targets_are_parsed(self):
+        rows, _, meta = self.parse(
+            PLAN + "| 1 | GLOSSARY.md | Reference | Create | todo | docs/GLOSSARY.md |\n"
+            "| 2 | README.md | Explanation | Update | done | README.md |\n"
+            "layout: flat - evidence: default\n",
+        )
+        self.assertEqual([row["target"] for row in rows],
+                         ["docs/GLOSSARY.md", "README.md"])
+        self.assertEqual(meta["layout"], "flat")
+
+    def test_categorized_plan_keeps_the_category_folder(self):
+        rows, _, meta = self.parse(
+            PLAN + "| 1 | API_SPEC.md | Reference | Create | todo | docs/api/API_SPEC.md |\n"
+            "| 2 | 00_DOCS_INDEX.md | Reference | Create | todo | docs/00_DOCS_INDEX.md |\n"
+            'layout: categorized - evidence: user: "topic folders"\n',
+        )
+        self.assertEqual(rows[0]["target"], "docs/api/API_SPEC.md")
+        self.assertEqual(rows[1]["target"], "docs/00_DOCS_INDEX.md")
+        self.assertEqual(meta["layout"], "categorized")
+
+    def test_legacy_plan_without_target_column_still_parses(self):
+        rows, _, meta = self.parse(
+            PLAN + "| 1 | GLOSSARY.md | Reference | Create | todo |\n")
+        self.assertEqual(rows[0]["file"], "GLOSSARY.md")
+        self.assertEqual(rows[0]["status"], "todo")
+        self.assertIsNone(rows[0]["target"])
+        self.assertIsNone(meta["layout"])
+        self.assertFalse(meta["has_layout"])
+
+    def test_empty_target_cell_means_no_target(self):
+        rows, _, _ = self.parse(
+            PLAN + "| 1 | GLOSSARY.md | Reference | Create | todo |  |\n")
+        self.assertIsNone(rows[0]["target"])
+
+    def test_target_is_normalized(self):
+        rows, _, _ = self.parse(
+            PLAN + "| 1 | GLOSSARY.md | Reference | Create | todo | `.\\docs\\GLOSSARY.md` |\n")
+        self.assertEqual(rows[0]["target"], "docs/GLOSSARY.md")
+
+    def test_unknown_layout_value_is_kept_for_validation(self):
+        _, _, meta = self.parse(PLAN + "layout: grid - evidence: test\n")
+        self.assertTrue(meta["has_layout"])
+        self.assertEqual(meta["layout"], "grid")
+
+
 if __name__ == "__main__":
     unittest.main()

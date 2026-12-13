@@ -100,11 +100,14 @@ CATALOG_ROW_RE = re.compile(
     r"^\|\s*\d+\s*\|\s*([A-Z0-9_]+\.md)\s*\|\s*(Tutorial|How-to|Reference|Explanation)\s*\|\s*\d+\s*\|")
 PLAN_ROW_RE = re.compile(
     r"^\|\s*\d+\s*\|\s*([A-Za-z0-9_.\-]+\.md)\s*\|\s*(Tutorial|How-to|Reference|Explanation)\s*\|"
-    r"\s*([A-Za-z]+)\s*\|\s*(todo|done|blocked)\s*\|", re.I)
+    r"\s*([A-Za-z]+)\s*\|\s*(todo|done|blocked)\s*\|"
+    r"(?:\s*([^|]*?)\s*\|)?", re.I)
 ALIAS_RE = re.compile(r"^\s*([A-Za-z0-9_.\-]+\.md)\s*(?:->|→)\s*([A-Za-z0-9_.\-]+\.md)\s*$")
 DOCS_FOLDER_RE = re.compile(r"^Docs folder:\s*(.*?)\s*$", re.I)
 ROOT_EXCEPTIONS_RE = re.compile(r"^Root exceptions:\s*(.*?)\s*$", re.I)
 STACK_RE = re.compile(r"^stack:\s*(.*?)\s*$", re.I)
+LAYOUT_RE = re.compile(r"^layout:\s*(.*?)\s*$", re.I)
+LAYOUT_VALUES = ("flat", "categorized")
 EVIDENCE_SPLIT_RE = re.compile(r"\s+(?:—|–|-)\s*evidence:", re.I)
 EXISTING_DOCS_RE = re.compile(r"^existing_docs:\s*(.*?)\s*$", re.I)
 EXISTING_DOC_PATH_RE = re.compile(r"([A-Za-z0-9_.\-/\\]+\.md)\b")
@@ -222,7 +225,18 @@ def load_catalog(path):
 def empty_plan_meta():
     return {"root_exceptions": [], "has_root_exceptions": False,
             "docs_folder": None, "has_docs_folder": False,
-            "stack": None, "existing_docs": []}
+            "stack": None, "existing_docs": [],
+            "layout": None, "has_layout": False}
+
+
+def norm_target(value):
+    """Normalize a plan Target cell to a repo-root-relative path, or None."""
+    if value is None:
+        return None
+    value = value.strip().strip("`").strip().replace("\\", "/")
+    while value.startswith("./"):
+        value = value[2:]
+    return value or None
 
 
 def load_plan(path):
@@ -231,7 +245,8 @@ def load_plan(path):
         match = PLAN_ROW_RE.match(line)
         if match:
             rows.append({"file": match.group(1), "type": TYPE_NAMES.get(match.group(2).lower()),
-                         "action": match.group(3), "status": match.group(4).lower()})
+                         "action": match.group(3), "status": match.group(4).lower(),
+                         "target": norm_target(match.group(5))})
             continue
         match = ALIAS_RE.match(line)
         if match:
@@ -255,6 +270,13 @@ def load_plan(path):
         match = STACK_RE.match(line)
         if match:
             meta["stack"] = EVIDENCE_SPLIT_RE.split(match.group(1), 1)[0].strip()
+            continue
+        match = LAYOUT_RE.match(line)
+        if match:
+            meta["has_layout"] = True
+            value = EVIDENCE_SPLIT_RE.split(match.group(1), 1)[0].strip().strip("`").lower()
+            if value:
+                meta["layout"] = value
             continue
         match = EXISTING_DOCS_RE.match(line)
         if match:
