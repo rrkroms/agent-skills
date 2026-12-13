@@ -366,7 +366,7 @@ def scan(args):
             continue
         if is_managed(path.name) and path.name not in found:
             found[path.name] = path
-    for name in ("README.md", "AGENTS.md"):
+    for name in sorted({"README.md", "AGENTS.md"} | root_exceptions):
         path = root / name
         if path.is_file() and is_managed(name) and name not in found:
             found[name] = path

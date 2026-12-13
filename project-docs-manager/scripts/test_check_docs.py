@@ -96,6 +96,18 @@ class LayoutCheckTest(unittest.TestCase):
         plan = self.write("docs/_PLAN.md", PLAN)
         self.assertEqual(self.layout_issues(plan), [])
 
+    def test_done_root_exception_is_collected_and_complete(self):
+        architecture = self.write("ARCHITECTURE.md", "body\n" * 10)
+        plan = self.write(
+            "docs/_PLAN.md",
+            PLAN + "| 1 | ARCHITECTURE.md | Explanation | Update | done |\n",
+        )
+        found, issues, _, _, _ = self.scan(plan)
+        self.assertEqual(found.get("ARCHITECTURE.md"), architecture)
+        self.assertEqual(
+            [issue for issue in issues if issue["check"] == "completeness"], []
+        )
+
     def test_subfolder_under_docs_is_allowed(self):
         self.write("docs/api/GLOSSARY.md")
         self.assertEqual(self.layout_issues(), [])
