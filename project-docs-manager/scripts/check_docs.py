@@ -32,7 +32,7 @@ import argparse
 import json
 import re
 import sys
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 
 TYPE_NAMES = {"tutorial": "Tutorial", "how-to": "How-to",
               "reference": "Reference", "explanation": "Explanation"}
@@ -222,6 +222,42 @@ def load_catalog(path):
     return catalog
 
 
+CATALOG_CATEGORY_RE = re.compile(
+    r"^\|\s*\d+\s*\|\s*([A-Z0-9_]+\.md)\s*\|\s*(Tutorial|How-to|Reference|Explanation)\s*\|"
+    r"\s*\d+\s*\|\s*([A-Za-z]+)\s*\|")
+
+
+def load_catalog_categories(path):
+    """Return {catalog file: category folder} from the catalog's Category column.
+
+    Empty when the catalog has no Category column, in which case categorized
+    target paths cannot be derived and are not enforced."""
+    categories = {}
+    for line in read_lines(path):
+        match = CATALOG_CATEGORY_RE.match(line)
+        if match:
+            categories[match.group(1)] = match.group(3).lower()
+    return categories
+
+
+def planned_target(row, aliases, categories, docs_folder, layout):
+    """The Target a Create row must have, or None when it cannot be derived."""
+    if not docs_folder:
+        return None
+    name = aliases.get(row["file"], row["file"])
+    if name in ("README.md", "AGENTS.md"):
+        return name
+    docs_folder = docs_folder.strip().strip("`").replace("\\", "/").rstrip("/")
+    if layout != "categorized":
+        return "%s/%s" % (docs_folder, name)
+    if not categories:
+        return None
+    category = categories.get(row["file"], "extras")
+    if category in ("index", "root"):
+        category = ""
+    return "/".join(part for part in (docs_folder, category, name) if part)
+
+
 def empty_plan_meta():
     return {"root_exceptions": [], "has_root_exceptions": False,
             "docs_folder": None, "has_docs_folder": False,
@@ -375,6 +411,7 @@ def scan(args):
     default_catalog = Path(__file__).resolve().parent.parent / "references" / "catalog.md"
     catalog_path = Path(args.catalog) if args.catalog else default_catalog
     catalog = load_catalog(catalog_path) if catalog_path.is_file() else {}
+    categories = load_catalog_categories(catalog_path) if catalog_path.is_file() else {}
     plan_path = Path(args.plan) if args.plan else docs_dir / "_PLAN.md"
     plan_rows, aliases, plan_meta = (load_plan(plan_path) if plan_path.is_file()
                                      else ([], {}, empty_plan_meta()))
@@ -465,6 +502,41 @@ def scan(args):
                 add("error", "layout", name, 0,
                     "managed doc written at the repository root; expected %s"
                     % (Path(args.docs) / name))
+
+    # 12 targets - the plan's Target column is the authoritative output path
+    layout = plan_meta.get("layout") or "flat"
+    if plan_path.is_file():
+        if plan_meta.get("has_layout") and plan_meta.get("layout") not in LAYOUT_VALUES:
+            add("error", "plan", plan_path.name, 0,
+                "the 'layout:' line says %r; use 'flat' or 'categorized'"
+                % (plan_meta.get("layout") or ""))
+        if layout == "categorized":
+            for row in plan_rows:
+                if not row["target"]:
+                    add("error", "plan", plan_path.name, 0,
+                        "layout is categorized but %s has no Target; record "
+                        "'<docs folder>/<category>/%s' so a resumed run cannot guess the folder"
+                        % (row["file"], aliases.get(row["file"], row["file"])))
+        for row in plan_rows:
+            target = row["target"]
+            if not target:
+                continue
+            if (target.startswith("/") or re.match(r"^[A-Za-z]:", target)
+                    or ".." in PurePosixPath(target).parts):
+                add("error", "layout", row["file"], 0,
+                    "Target %r must be a path inside the repository" % target)
+                continue
+            if not (root / target).is_file():
+                add("error", "layout", row["file"], 0,
+                    "Target %s does not exist; the file must be written at the planned path" % target)
+                continue
+            if row["action"].lower() == "create":
+                want = planned_target(row, aliases, categories,
+                                      plan_meta.get("docs_folder"), layout)
+                if want and target != want:
+                    add("error", "layout", row["file"], 0,
+                        "Target %s does not match the %s layout; expected %s"
+                        % (target, layout, want))
 
     # 1 completeness
     expected = {}

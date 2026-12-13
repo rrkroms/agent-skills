@@ -291,6 +291,128 @@ class LayoutCheckTest(unittest.TestCase):
         self.assertIn("Overall status: FAIL", text)
 
 
+CATEGORIZED_CATALOG = """\
+| # | File | Type | Batch | Category | Recommended when | Owns; does NOT own |
+|---|------|------|-------|----------|------------------|--------------------|
+| 1 | GLOSSARY.md | Reference | 1 | foundation | Always | Owns: terms |
+| 2 | PROJECT_SPEC.md | Explanation | 1 | foundation | Always | Owns: goals |
+| 3 | API_SPEC.md | Reference | 3 | api | Always | Owns: endpoints |
+| 4 | ARCHITECTURE.md | Explanation | 2 | architecture | Always | Owns: design |
+| 5 | 00_DOCS_INDEX.md | Reference | 10 | index | Always | Owns: index |
+| 6 | README.md | Explanation | 9 | root | Always | Owns: overview |
+"""
+
+
+class CategorizedLayoutTest(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.root = Path(self.tmp.name)
+        self.docs = self.root / "docs"
+        self.docs.mkdir()
+        self.catalog = self.root / "catalog.md"
+        self.catalog.write_text(CATEGORIZED_CATALOG, encoding="utf-8")
+
+    def tearDown(self):
+        self.tmp.cleanup()
+
+    def write(self, relative, text=None):
+        path = self.root / relative
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(text if text is not None else "body\n" * 12, encoding="utf-8")
+        return path
+
+    def plan(self, rows, layout="categorized"):
+        return self.write(
+            "docs/_PLAN.md",
+            PLAN + "layout: %s - evidence: test\n" % layout + "".join(rows),
+        )
+
+    def issues(self, plan, *checks):
+        args = SimpleNamespace(docs=str(self.docs), root=str(self.root),
+                               plan=str(plan), catalog=str(self.catalog), expect=[])
+        _, issues, _, _, _ = check_docs.scan(args)
+        return [issue for issue in issues if issue["check"] in checks]
+
+    def test_categorized_create_targets_pass(self):
+        self.write("docs/api/API_SPEC.md")
+        self.write("docs/foundation/GLOSSARY.md")
+        self.write("docs/00_DOCS_INDEX.md")
+        plan = self.plan([
+            "| 1 | API_SPEC.md | Reference | Create | done | docs/api/API_SPEC.md |\n",
+            "| 2 | GLOSSARY.md | Reference | Create | done | docs/foundation/GLOSSARY.md |\n",
+            "| 3 | 00_DOCS_INDEX.md | Reference | Create | done | docs/00_DOCS_INDEX.md |\n",
+        ])
+        self.assertEqual(self.issues(plan, "layout", "plan"), [])
+
+    def test_create_target_must_use_the_category_folder(self):
+        self.write("docs/API_SPEC.md")
+        plan = self.plan([
+            "| 1 | API_SPEC.md | Reference | Create | done | docs/API_SPEC.md |\n"])
+        issues = self.issues(plan, "layout")
+        self.assertEqual(len(issues), 1)
+        self.assertIn("expected docs/api/API_SPEC.md", issues[0]["message"])
+
+    def test_missing_target_file_fails(self):
+        plan = self.plan([
+            "| 1 | API_SPEC.md | Reference | Create | done | docs/api/API_SPEC.md |\n"])
+        issues = self.issues(plan, "layout")
+        self.assertEqual(len(issues), 1)
+        self.assertIn("does not exist", issues[0]["message"])
+
+    def test_categorized_plan_without_target_fails(self):
+        self.write("docs/api/API_SPEC.md")
+        plan = self.plan(["| 1 | API_SPEC.md | Reference | Create | done |\n"])
+        issues = self.issues(plan, "plan")
+        self.assertTrue(any("has no Target" in issue["message"] for issue in issues))
+
+    def test_unknown_layout_value_fails(self):
+        plan = self.plan([], layout="grid")
+        issues = self.issues(plan, "plan")
+        self.assertTrue(any("use 'flat' or 'categorized'" in issue["message"]
+                            for issue in issues))
+
+    def test_flat_create_target_must_stay_flat(self):
+        self.write("docs/api/API_SPEC.md")
+        plan = self.plan(
+            ["| 1 | API_SPEC.md | Reference | Create | done | docs/api/API_SPEC.md |\n"],
+            layout="flat")
+        issues = self.issues(plan, "layout")
+        self.assertEqual(len(issues), 1)
+        self.assertIn("expected docs/API_SPEC.md", issues[0]["message"])
+
+    def test_update_keeps_an_existing_flat_path_in_a_categorized_run(self):
+        self.write("docs/PROJECT_SPEC.md")
+        plan = self.plan([
+            "| 1 | PROJECT_SPEC.md | Explanation | Update | done | docs/PROJECT_SPEC.md |\n"])
+        self.assertEqual(self.issues(plan, "layout", "plan"), [])
+
+    def test_target_outside_the_repository_fails(self):
+        plan = self.plan([
+            "| 1 | API_SPEC.md | Reference | Create | done | ../API_SPEC.md |\n"])
+        issues = self.issues(plan, "layout")
+        self.assertTrue(any("inside the repository" in issue["message"] for issue in issues))
+
+    def test_readme_create_target_is_the_repository_root(self):
+        self.write("README.md")
+        plan = self.plan([
+            "| 1 | README.md | Explanation | Create | done | README.md |\n"])
+        self.assertEqual(self.issues(plan, "layout", "plan"), [])
+
+    def test_extra_falls_back_to_the_extras_folder(self):
+        self.write("docs/extras/HOWTO_ADD_CACHE.md")
+        plan = self.plan([
+            "| 1 | HOWTO_ADD_CACHE.md | How-to | Create | done | docs/extras/HOWTO_ADD_CACHE.md |\n"])
+        self.assertEqual(self.issues(plan, "layout", "plan"), [])
+
+    def test_index_links_resolve_across_category_folders(self):
+        self.write("docs/api/API_SPEC.md")
+        self.write("docs/00_DOCS_INDEX.md", "# Index\n\n- [API](api/API_SPEC.md)\n")
+        self.write("docs/foundation/GLOSSARY.md",
+                   "# Glossary\n\nSee [the index](../00_DOCS_INDEX.md).\n")
+        plan = self.plan([])
+        self.assertEqual(self.issues(plan, "xrefs"), [])
+
+
 class PlanLayoutParsingTest(unittest.TestCase):
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory()
