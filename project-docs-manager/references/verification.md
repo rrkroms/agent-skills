@@ -35,7 +35,7 @@ With a shell and the skill folder, run the script (use whichever of these your e
 python3 <skill folder>/scripts/check_docs.py --docs <docs folder> --plan <docs folder>/_PLAN.md
 ```
 
-It exits 0 for PASS and 1 for FAIL. Errors must be fixed. Warnings are hints: read each one and fix it or decide it is fine. Without a shell, do the eleven checks by hand.
+It exits 0 for PASS and 1 for FAIL. Errors must be fixed. Errors under `Outside approved scope` still fail: do not edit those files without approval; get approval and rerun, or report FAIL. Warnings are hints: read each one and fix it or decide it is fine. Without a shell, do the eleven checks by hand.
 
 | # | Check | By hand | Script part |
 |---|---|---|---|
@@ -45,10 +45,10 @@ It exits 0 for PASS and 1 for FAIL. Errors must be fixed. Warnings are hints: re
 | 4 | Contradictions | Compare every copy block with its owner block. Compare any entity, state machine, requirement, or error code that appears in two files. | copies |
 | 5 | Diátaxis purity | The header type matches the catalog. The right skeleton's headings exist (the file's variant, if it has one). The red flags in `diataxis.md` section 3 do not appear. | header, sections, purity |
 | 6 | Single source of truth | Each definition has one owner. Every other copy sits inside markers. | duplicates |
-| 7 | Naming and hygiene | Filenames follow the convention. No TBD, TODO, or `...` placeholders. Code fences are balanced. The index lists every doc. | naming, placeholders, fences, index |
+| 7 | Naming and hygiene | Filenames follow the convention. No TBD, TODO, or `...` placeholders. Code fences are balanced. The index lists every managed doc and every pre-existing doc recorded in the plan. | naming, placeholders, fences, index |
 | 8 | Secrets | No file contains anything that looks like a real credential, token, key, or password (`writing-standards.md` section 10). | secrets |
 | 9 | Grounding | Every cited project path (a backtick-quoted file path with a code or config extension) actually exists in the project, unless the line is tagged `[PLANNED]`, `[PROPOSED]`, or `[UNKNOWN:`. | citations |
-| 10 | Plan file | The plan file has an `Approved:` line, a `Docs folder:` line that matches the folder being checked, and a `Root exceptions:` line (`none` when there are none). | plan, approval |
+| 10 | Plan file | The plan file has an `Approved:` line, a `Docs folder:` line that matches the folder being checked, and a `Root exceptions:` line (`none` when there are none). When `stack:` has no evidence, it is exactly `UNKNOWN`; placeholder values such as `none found` or `undecided` fail. | plan, approval |
 | 11 | Layout | No managed doc sits at the repository root except `README.md`, `AGENTS.md`, and files listed in the plan's `Root exceptions:`. | layout |
 
 Summary (the script prints this; print it by hand if you have no shell):
@@ -63,14 +63,17 @@ Contradictions: <n>
 Quadrant violations: <n>
 Duplicate definitions: <n>
 Hygiene issues: <n>
+Scope conflicts: <n>
 Secrets found: <n>
 Unverified citations: <n>
-Plan metadata: ok | missing
+Plan metadata: ok | missing | invalid
 Approval recorded: yes | no
 Overall status: PASS or FAIL
 ```
 
-A run fails (exit 1) when it has any error-level finding: a missing file, a broken reference, a contradiction, a quadrant violation, a duplicate definition, a fence or placeholder problem, a layout violation (a managed doc at the repository root), a missing or mismatched `Docs folder:` line, a missing `Root exceptions:` line, or a secret. Unverified citations and a missing approval record are warnings — read them, but they do not by themselves fail the run.
+A run fails (exit 1) when it has any error-level finding: a missing file, a broken reference, a contradiction, a quadrant violation, a duplicate definition, a missing index entry, a fence or placeholder problem, a layout violation (a managed doc at the repository root), a missing or mismatched `Docs folder:` line, a missing `Root exceptions:` line, a placeholder `stack:` value, or a secret. Unverified citations and a missing approval record are warnings — read them, but they do not by themselves fail the run.
+
+`Scope conflicts` counts structural errors (header, skeleton, placeholder, or fence) in managed files the plan did not approve — typically pre-existing docs skipped by a docs-only run. The script lists them under `Outside approved scope`, but **they still make the run FAIL**: never treat a skipped file as passing. Approve updating those files and rerun, or report the run as FAIL and leave them untouched. This is a scope result, not an alternative PASS.
 
 ## 3. Final report
 

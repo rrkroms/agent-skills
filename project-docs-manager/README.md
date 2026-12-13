@@ -32,7 +32,7 @@ The **fast path** skips the approval stop only when all four are true: you named
 
 Generated docs are written to `<docs folder>/`: the project's existing `docs`, `doc`, or `documentation` folder, or `docs/` when there is none. `README.md` and `AGENTS.md` stay at the repository root. The layout inside that folder is flat by default; an existing categorized tree is left as it is, and no existing file is moved.
 
-Links are relative to the file that contains them, so the root README points to `docs/00_DOCS_INDEX.md` and the index points back to `../README.md`. `check_docs.py` reports a layout error if a managed doc appears at the repository root, except for pre-existing root docs listed in the plan's `Root exceptions:` line. The plan file records `Docs folder:` and `Root exceptions:`; the scan fails if either line is missing or if `Docs folder:` does not match `--docs`.
+Links are relative to the file that contains them, so the root README points to `docs/00_DOCS_INDEX.md` and the index points back to `../README.md`. `check_docs.py` reports a layout error if a managed doc appears at the repository root, except for `README.md`, `AGENTS.md`, and other pre-existing root docs listed in the plan's `Root exceptions:` line. The plan file records `Docs folder:` and `Root exceptions:`; the scan fails if either line is missing or if `Docs folder:` does not match `--docs`.
 
 ## Presets
 
@@ -96,6 +96,6 @@ python3 scripts/check_docs.py --docs docs --plan docs/_PLAN.md
 python3 scripts/build_all_in_one.py
 ```
 
-`check_docs.py` exits 0 for PASS and 1 for FAIL. In the first command, `docs` stands for the `<docs folder>` chosen in the audit (for example `documentation`); replace both paths with that folder. Run `build_all_in_one.py` after you edit `SKILL.md` or anything in `references/`, so the single-file edition never drifts. It writes `project-docs-manager.ALL-IN-ONE.md` inside this folder — don't edit that output by hand.
+`check_docs.py` exits 0 for PASS and 1 for FAIL. Structural errors in managed files the plan did not approve appear under `Outside approved scope` and in the `Scope conflicts` count, but they still fail the run; approve those files and rerun, or report FAIL. In the first command, `docs` stands for the `<docs folder>` chosen in the audit (for example `documentation`); replace both paths with that folder. Run `build_all_in_one.py` after you edit `SKILL.md` or anything in `references/`, so the single-file edition never drifts. It writes `project-docs-manager.ALL-IN-ONE.md` inside this folder — don't edit that output by hand.
 
 The tests use the standard library only: `python3 -m unittest discover -s scripts -p "test_*.py"` from this folder.

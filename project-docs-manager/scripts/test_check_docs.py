@@ -5,6 +5,8 @@ Run from the skill folder:
     python -m unittest discover -s scripts -p "test_*.py"
 """
 
+import contextlib
+import io
 import sys
 import tempfile
 import unittest
@@ -68,6 +70,10 @@ class LayoutCheckTest(unittest.TestCase):
     def plan_issues(self, plan=None):
         _, issues, _, _, _ = self.scan(plan)
         return [issue for issue in issues if issue["check"] == "plan"]
+
+    def index_issues(self, plan=None):
+        _, issues, _, _, _ = self.scan(plan)
+        return [issue for issue in issues if issue["check"] == "index"]
 
     def test_flat_docs_pass(self):
         self.write("docs/GLOSSARY.md")
@@ -153,11 +159,33 @@ class LayoutCheckTest(unittest.TestCase):
         self.assertEqual(len(issues), 1)
         self.assertIn("does not match", issues[0]["message"])
 
+    def test_plan_rejects_placeholder_stack(self):
+        for value in ("", "none", "none found", "none found.", "None Found",
+                      "undecided", "unknown", "n/a"):
+            with self.subTest(value=value):
+                plan = self.write("docs/_PLAN.md", PLAN + "stack: %s\n" % value)
+                issues = self.plan_issues(plan)
+                self.assertEqual(len(issues), 1)
+                self.assertEqual(issues[0]["level"], "error")
+                self.assertIn("stack: UNKNOWN", issues[0]["message"])
+
+    def test_plan_accepts_unknown_stack(self):
+        plan = self.write(
+            "docs/_PLAN.md",
+            PLAN + "stack: UNKNOWN — evidence: no manifest or existing doc names a stack\n",
+        )
+        self.assertEqual(self.plan_issues(plan), [])
+
     def test_summary_reports_missing_plan_metadata(self):
         plan = self.write("docs/_PLAN.md",
                           "# Docs plan\nApproved: test\nRoot exceptions: none\n")
         found, issues, _, _, _ = self.scan(plan)
         self.assertEqual(check_docs.summarize(found, issues)["Plan metadata"], "missing")
+
+    def test_summary_reports_invalid_plan_metadata(self):
+        plan = self.write("docs/_PLAN.md", PLAN + "stack: none found\n")
+        found, issues, _, _, _ = self.scan(plan)
+        self.assertEqual(check_docs.summarize(found, issues)["Plan metadata"], "invalid")
 
     def test_relative_link_to_root_readme_passes(self):
         self.write("README.md")
@@ -175,6 +203,92 @@ class LayoutCheckTest(unittest.TestCase):
         issues = self.xref_issues()
         self.assertEqual(len(issues), 1)
         self.assertIn("broken link", issues[0]["message"])
+
+    def test_index_errors_for_unlisted_pre_existing_doc(self):
+        self.write("adr/0001-decision.md", "# Decision\n")
+        self.write("docs/00_DOCS_INDEX.md", "# Index\n\nManaged docs only.\n")
+        plan = self.write(
+            "docs/_PLAN.md",
+            PLAN + "existing_docs: adr/0001-decision.md — evidence: adr/0001-decision.md:1\n",
+        )
+        issues = [issue for issue in self.index_issues(plan)
+                  if "pre-existing" in issue["message"]]
+        self.assertEqual(len(issues), 1)
+        self.assertEqual(issues[0]["level"], "error")
+        self.assertIn("0001-decision.md", issues[0]["message"])
+
+    def test_index_accepts_lowercase_alias(self):
+        self.write("docs/glossary.md", "# Glossary\n")
+        self.write("docs/00_DOCS_INDEX.md", "# Index\n\n[Glossary](glossary.md)\n")
+        plan = self.write("docs/_PLAN.md", PLAN + "GLOSSARY.md -> glossary.md\n")
+        self.assertEqual(self.index_issues(plan), [])
+
+    def test_index_accepts_listed_pre_existing_doc(self):
+        self.write("adr/0001-decision.md", "# Decision\n")
+        self.write("docs/00_DOCS_INDEX.md", "# Index\n\n[Decision](../adr/0001-decision.md)\n")
+        plan = self.write(
+            "docs/_PLAN.md",
+            PLAN + "existing_docs: adr/0001-decision.md — evidence: adr/0001-decision.md:1\n",
+        )
+        issues = [issue for issue in self.index_issues(plan)
+                  if "pre-existing" in issue["message"]]
+        self.assertEqual(issues, [])
+
+    def test_index_does_not_flag_a_scanned_doc_twice(self):
+        self.write("docs/GLOSSARY.md", "# Glossary\n")
+        self.write("docs/00_DOCS_INDEX.md", "# Index\n")
+        plan = self.write(
+            "docs/_PLAN.md",
+            PLAN + "existing_docs: docs/GLOSSARY.md — evidence: docs/GLOSSARY.md\n",
+        )
+        issues = [issue for issue in self.index_issues(plan)
+                  if "pre-existing" in issue["message"]]
+        self.assertEqual(issues, [])
+
+    def test_index_ignores_missing_pre_existing_doc(self):
+        self.write("docs/00_DOCS_INDEX.md", "# Index\n")
+        plan = self.write(
+            "docs/_PLAN.md",
+            PLAN + "existing_docs: adr/missing.md — evidence: adr/missing.md\n",
+        )
+        issues = [issue for issue in self.index_issues(plan)
+                  if "pre-existing" in issue["message"]]
+        self.assertEqual(issues, [])
+
+    def test_outside_scope_errors_are_labeled_and_counted(self):
+        self.write("docs/GLOSSARY.md", "body\n")
+        self.write("ARCHITECTURE.md", "body\n" * 10)
+        plan = self.write(
+            "docs/_PLAN.md",
+            PLAN + "| 1 | ARCHITECTURE.md | Explanation | Update | done |\n",
+        )
+        found, issues, _, _, _ = self.scan(plan)
+        outside = [issue for issue in issues if issue.get("scope") == "outside"]
+        self.assertEqual({issue["file"] for issue in outside}, {"GLOSSARY.md"})
+        self.assertTrue(all(issue["check"] in ("header", "sections")
+                            for issue in outside))
+        self.assertGreaterEqual(len(outside), 2)
+        self.assertEqual(check_docs.summarize(found, issues)["Scope conflicts"],
+                         len(outside))
+
+    def test_outside_scope_errors_still_fail_the_run(self):
+        self.write("docs/GLOSSARY.md", "body\n")
+        self.write("ARCHITECTURE.md", "body\n" * 10)
+        plan = self.write(
+            "docs/_PLAN.md",
+            PLAN + "| 1 | ARCHITECTURE.md | Explanation | Update | done |\n",
+        )
+        output = io.StringIO()
+        with contextlib.redirect_stdout(output):
+            code = check_docs.main([
+                "--docs", str(self.docs), "--root", str(self.root),
+                "--plan", str(plan), "--catalog", str(self.catalog),
+            ])
+        text = output.getvalue()
+        self.assertEqual(code, 1)
+        self.assertIn("Scope conflicts: 2", text)
+        self.assertIn("Outside approved scope (2)", text)
+        self.assertIn("Overall status: FAIL", text)
 
 
 if __name__ == "__main__":

@@ -22,6 +22,8 @@ What it checks (the eleven checks of references/verification.md):
     11 layout        no managed doc is written at the repository root
 
 Exit code: 0 = PASS (no errors), 1 = FAIL (at least one error), 2 = bad usage.
+Structural errors (header, skeleton, placeholder, fence) in files the plan did not
+approve are grouped under "Outside approved scope"; they still fail the run.
 Secrets and missing plan metadata are errors. Unverified citations and a missing
 approval record are warnings and never fail the run on their own, unless --strict is given.
 """
@@ -102,6 +104,12 @@ PLAN_ROW_RE = re.compile(
 ALIAS_RE = re.compile(r"^\s*([A-Za-z0-9_.\-]+\.md)\s*(?:->|→)\s*([A-Za-z0-9_.\-]+\.md)\s*$")
 DOCS_FOLDER_RE = re.compile(r"^Docs folder:\s*(.*?)\s*$", re.I)
 ROOT_EXCEPTIONS_RE = re.compile(r"^Root exceptions:\s*(.*?)\s*$", re.I)
+STACK_RE = re.compile(r"^stack:\s*(.*?)\s*$", re.I)
+EVIDENCE_SPLIT_RE = re.compile(r"\s+(?:—|–|-)\s*evidence:", re.I)
+EXISTING_DOCS_RE = re.compile(r"^existing_docs:\s*(.*?)\s*$", re.I)
+EXISTING_DOC_PATH_RE = re.compile(r"([A-Za-z0-9_.\-/\\]+\.md)\b")
+STACK_PLACEHOLDERS = {"", "-", "none", "none found", "undecided", "unknown", "n/a", "tbd"}
+SCOPE_CHECKS = {"header", "sections", "purity", "placeholders", "naming", "fences"}
 TOKEN_RE = re.compile(r"\b[A-Z0-9][A-Z0-9_]*\.md\b")
 LINK_RE = re.compile(r"\]\(([^)#\s]+\.md)(?:#[^)]*)?\)")
 DEF_OPEN = re.compile(r"<!--\s*def:(?P<id>[\w.\-]+)\s*-->")
@@ -213,7 +221,8 @@ def load_catalog(path):
 
 def empty_plan_meta():
     return {"root_exceptions": [], "has_root_exceptions": False,
-            "docs_folder": None, "has_docs_folder": False}
+            "docs_folder": None, "has_docs_folder": False,
+            "stack": None, "existing_docs": []}
 
 
 def load_plan(path):
@@ -242,6 +251,22 @@ def load_plan(path):
             if value and value.lower() not in ("none", "-", "n/a"):
                 meta["root_exceptions"] = [name.strip().strip("`")
                                            for name in value.split(",") if name.strip()]
+            continue
+        match = STACK_RE.match(line)
+        if match:
+            meta["stack"] = EVIDENCE_SPLIT_RE.split(match.group(1), 1)[0].strip()
+            continue
+        match = EXISTING_DOCS_RE.match(line)
+        if match:
+            docs = []
+            for name in EXISTING_DOC_PATH_RE.findall(match.group(1)):
+                name = name.replace("\\", "/")
+                while name.startswith("./"):
+                    name = name[2:]
+                if (name and name != "_PLAN.md" and name not in docs
+                        and not name.startswith(("/", "../"))):
+                    docs.append(name)
+            meta["existing_docs"] = docs
     return rows, aliases, meta
 
 
@@ -294,6 +319,19 @@ def find_secrets(lines):
     return hits
 
 
+def mentions_doc(text, name):
+    """True if the text names this doc, with or without a folder prefix."""
+    text = text.replace("\\", "/")
+    candidates = [name.replace("\\", "/")]
+    base = Path(name).name
+    if base != candidates[0]:
+        candidates.append(base)
+    for candidate in candidates:
+        if re.search(r"(?<![\w.-])" + re.escape(candidate) + r"(?![\w-])", text):
+            return True
+    return False
+
+
 def looks_like_path(text):
     """True if a backtick-quoted span looks like a citable project path, not a stray code term."""
     if re.search(r"[\s()<>{}|*\"']", text):
@@ -343,6 +381,13 @@ def scan(args):
         if not plan_meta.get("has_root_exceptions"):
             add("error", "plan", plan_path.name, 0,
                 "no 'Root exceptions:' line in the plan file; use 'none' when there are none")
+        stack = plan_meta.get("stack")
+        if stack is not None:
+            stack_key = stack.lower().rstrip(".")
+            if not stack or (stack != "UNKNOWN" and stack_key in STACK_PLACEHOLDERS):
+                add("error", "plan", plan_path.name, 0,
+                    "the 'stack:' line says %r; when no stack evidence exists, write "
+                    "'stack: UNKNOWN' and ask the stack question" % stack)
     else:
         add("warn", "approval", "_PLAN.md", 0,
             "no plan file found at %s; cannot confirm the user's approval was recorded" % plan_path)
@@ -588,13 +633,54 @@ def scan(args):
                     "copy of '%s' differs from %s (first difference at block line %d)"
                     % (block_id, source_name, diff + 1))
 
-    # 7 index
+    # 7 index - every managed file and every pre-existing doc recorded in the plan
     index_name = aliases.get("00_DOCS_INDEX.md", "00_DOCS_INDEX.md")
     if index_name in found:
-        listed = set(TOKEN_RE.findall("\n".join(l for _, l in outside_fences(read_lines(found[index_name])))))
+        index_text = "\n".join(l for _, l in outside_fences(read_lines(found[index_name])))
         for name in found:
-            if name != index_name and name not in listed:
-                add("warn", "index", index_name, 0, "%s is not listed in the index" % name)
+            if name != index_name and not mentions_doc(index_text, name):
+                add("error", "index", index_name, 0, "%s is not listed in the index" % name)
+        found_paths = set()
+        for path in found.values():
+            try:
+                found_paths.add(path.resolve())
+            except OSError:
+                pass
+        for doc in plan_meta.get("existing_docs", []):
+            doc_path = root / doc
+            if not doc_path.is_file():
+                continue
+            try:
+                if doc_path.resolve() in found_paths:
+                    continue
+            except OSError:
+                pass
+            if mentions_doc(index_text, doc):
+                continue
+            add("error", "index", index_name, 0,
+                "pre-existing doc %s is not listed in the index" % doc)
+
+    # Structural errors in skipped pre-existing docs are still failures, but label them
+    # so the report can ask for a scope decision instead of implying the run wrote bad
+    # docs. Cross-file integrity (xrefs, copies, duplicates) and secrets stay ordinary
+    # errors, even in a skipped file.
+    if plan_path.is_file():
+        approved = set()
+        for row in plan_rows:
+            name = row["file"]
+            approved.add(name)
+            approved.add(aliases.get(name, name))
+            for canonical, alias in aliases.items():
+                if alias == name:
+                    approved.add(canonical)
+        for name in args.expect:
+            approved.add(name)
+            approved.add(aliases.get(name, name))
+        for issue in issues:
+            if (issue["level"] == "error" and issue["check"] in SCOPE_CHECKS
+                    and issue["file"] != plan_path.name
+                    and issue["file"] not in approved):
+                issue["scope"] = "outside"
 
     return found, issues, tags, catalog_path if catalog else None, plan_path if plan_path.is_file() else None
 
@@ -603,6 +689,9 @@ def summarize(found, issues):
     def count(*checks, level=None, prefix=None):
         return sum(1 for i in issues if i["check"] in checks and (level is None or i["level"] == level)
                    and (prefix is None or i["message"].startswith(prefix)))
+    plan_issues = [i for i in issues if i["check"] == "plan"]
+    plan_missing = any(i["message"].startswith("no ") or "is empty" in i["message"]
+                       for i in plan_issues)
     return {
         "Total files checked": len(found),
         "Files missing": count("completeness", prefix="missing"),
@@ -613,9 +702,11 @@ def summarize(found, issues):
         "Quadrant violations": count("header", "sections", "purity"),
         "Duplicate definitions": count("duplicates"),
         "Hygiene issues": count("naming", "placeholders", "fences", "index"),
+        "Scope conflicts": sum(1 for i in issues if i.get("scope") == "outside"),
         "Secrets found": count("secrets"),
         "Unverified citations": count("citations"),
-        "Plan metadata": "missing" if count("plan") else "ok",
+        "Plan metadata": ("missing" if plan_missing else
+                          "invalid" if plan_issues else "ok"),
         "Approval recorded": "no" if count("approval") else "yes",
     }
 
@@ -635,9 +726,11 @@ def main(argv=None):
         return 2
 
     found, issues, tags, catalog_used, plan_used = scan(args)
-    errors = [i for i in issues if i["level"] == "error"]
+    all_errors = [i for i in issues if i["level"] == "error"]
+    outside = [i for i in all_errors if i.get("scope") == "outside"]
+    errors = [i for i in all_errors if i.get("scope") != "outside"]
     warnings = [i for i in issues if i["level"] == "warn"]
-    failed = bool(errors) or (args.strict and bool(warnings))
+    failed = bool(all_errors) or (args.strict and bool(warnings))
     summary = summarize(found, issues)
 
     if args.json:
@@ -661,6 +754,10 @@ def main(argv=None):
             print("  [%s] %s - %s" % (i["check"], where, i["message"]))
 
     show("Errors", errors)
+    show("Outside approved scope", outside)
+    if outside:
+        print("\nThese errors are in files the plan did not approve; approve updating them, "
+              "or accept this run as FAIL.")
     show("Warnings", warnings)
     if tags:
         print("\nTag counts (files that have any):")

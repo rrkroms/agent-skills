@@ -170,7 +170,7 @@ Then, in place of Block 6, print `Fast path: <the reasons>. Writing now.` and go
 
 ## Step 5 - Save the plan
 
-Open `references/modes.md` (section 4). Create `<docs folder>/_PLAN.md` (`docs_folder` from the profile; create the folder if it does not exist) with the docs folder, the root exceptions, the frozen profile, the alias map, and one row for each approved file with status `todo`. `Root exceptions` lists approved docs that already exist at the repository root and will be updated in place; use `none` when there are none. This is the only file written before generation. If your context resets later, this file is how you continue. The check fails if `Docs folder:` or `Root exceptions:` is missing, or if `Docs folder:` does not match the `--docs` path.
+Open `references/modes.md` (section 4). Create `<docs folder>/_PLAN.md` (`docs_folder` from the profile; create the folder if it does not exist) with the docs folder, the root exceptions, the frozen profile, the alias map, and one row for each approved file with status `todo`. `Root exceptions` lists approved managed docs other than `README.md` and `AGENTS.md` that already exist at the repository root and will be updated in place; use `none` when there are none. `README.md` and `AGENTS.md` are always allowed at the root and are never root exceptions. This is the only file written before generation. If your context resets later, this file is how you continue. The check fails if `Docs folder:` or `Root exceptions:` is missing, or if `Docs folder:` does not match the `--docs` path.
 
 ## Step 6 - Generate
 
@@ -178,7 +178,7 @@ Open `references/diataxis.md`, `references/writing-standards.md`, `references/fi
 
 Write the approved files in catalog batch order (the Batch column; extras last in batch 9).
 
-**Output path.** Write every approved file to `<docs folder>/<FILE>.md`, using the folder recorded in the plan. `README.md` and `AGENTS.md` are the only managed docs created at the repository root; update an existing `AGENTS.md` in place. Create `<docs folder>` if it does not exist. Never create another managed doc at the repository root. If an approved file already exists at the root, leave it there, update it in place, and list it in the plan's `Root exceptions:` line (Step 5).
+**Output path.** Write every approved file to `<docs folder>/<FILE>.md`, using the folder recorded in the plan. `README.md` and `AGENTS.md` are the only managed docs created at the repository root; update an existing `AGENTS.md` in place. Create `<docs folder>` if it does not exist. Never create another managed doc at the repository root. If an approved managed file other than `README.md` or `AGENTS.md` already exists at the root, leave it there, update it in place, and list it in the plan's `Root exceptions:` line (Step 5).
 
 For each file, one at a time:
 
@@ -200,7 +200,7 @@ python <skill folder>/scripts/check_docs.py --docs <docs folder> --plan <docs fo
 py <skill folder>/scripts/check_docs.py --docs <docs folder> --plan <docs folder>/_PLAN.md
 ```
 
-If you cannot run scripts, do the same eleven checks by hand from the checklist. Fix every error and run the check again (at most three rounds). Warnings are hints, not failures; still read them.
+If you cannot run scripts, do the same eleven checks by hand from the checklist. Fix every error and run the check again (at most three rounds). Warnings are hints, not failures; still read them. Errors under `Outside approved scope` still fail the run: do not edit those files without approval. Either get approval to update them and rerun, or report the run as FAIL.
 
 ## Step 8 - Final report
 
