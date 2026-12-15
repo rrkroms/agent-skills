@@ -35,6 +35,7 @@ These rules apply to every human and AI coding agent working in this repository.
 - `catalog.json` is generated integration metadata, not component-owned source data. Generate it in the integrated tree after the component and infrastructure branches merge, never by hand, then run the complete validation suite before the final approval.
 - Private/review files (`AGENTS.md`, `CLAUDE.md`, `GEMINI.md`, and `plan/`) belong only in their separate orphan storage, not on component branches or `master`.
 - Small dedicated component changes may be made directly on their component branch; do not create an extra feature branch automatically.
+- All future `master` changes must go through a pull request with the `validate` check passing. Direct pushes to `master` are blocked; push the component or integration branch and open a reviewed PR instead.
 - Use `--no-ff` for component integration merges so the graph retains a visible two-parent branch link. Do not fast-forward unless the user explicitly requests it for that merge.
 - Preserve every unrelated path when integrating a component-only branch into `master`.
 - After every integration merge, verify both parents, inspect the graph, compare changed paths, and run applicable tests before pushing.

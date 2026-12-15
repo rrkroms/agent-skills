@@ -1,6 +1,6 @@
 # Plan: Standalone SemVer Extension and Component Versioning
 
-- **Status:** Stages 0-2 are complete; shared infrastructure and CI are implemented on `master`; `project-docs-manager` acceptance/versioning, historical releases, external GitHub enforcement, and the future installation mechanism remain pending.
+- **Status:** Stages 0-2, shared infrastructure, CI, and external GitHub enforcement are complete; `project-docs-manager` acceptance/versioning, historical releases, and the future installation mechanism remain pending.
 - **Saved:** 2026-12-15
 - **Updated:** 2026-12-15 after the local `project-docs-manager` and `master` integration merges
 - **Repository:** `agent-skills`
@@ -583,5 +583,8 @@ As of 2026-12-15:
 - `AGENTS.md`, `CLAUDE.md`, `GEMINI.md`, and `plan/` belong only in separate orphan storage. Component metadata belongs on its related component branch, never in that orphan storage.
 - `project-docs-manager/component.json` and `CHANGELOG.md` remain uncommitted on the `project-docs-manager` branch pending acceptance; their proposed `0.10.0` mapping is not official.
 - Historical tags and packages require approval of the exact acceptance-backed ledger and a separate release approval.
-- GitHub branch/tag rulesets and release immutability still require separate administrative approval and verification.
+- The separate public governance orphan is published at root commit `016fd9bb43e52a0efa7c08b938bef953ba5395cb` and contains only `AGENTS.md`, `CLAUDE.md`, `GEMINI.md`, and `plan/`.
+- GitHub branch ruleset `29607984` now requires PRs and the `validate` check on `master`, blocks force pushes/deletion, and allows zero mandatory reviews so the owner can merge reviewed PRs after checks.
+- Tag-creation ruleset `29607987` restricts component tag creation to the repository owner; tag-immutability ruleset `29607989` prevents component tag updates/deletion with no bypass actors.
+- Immutable GitHub Releases are enabled and verified through the official REST API.
 - Version-targeted installation is deferred for a future decision; no installer or installation registry is authorized now.
