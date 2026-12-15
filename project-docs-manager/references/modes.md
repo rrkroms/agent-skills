@@ -87,7 +87,7 @@ Use the answers as evidence: `evidence: user: "<short quote>"`. Facts the user s
 
 ## 4. Plan file and resume
 
-The plan file is the only file written before generation starts (Step 5). Its default path is `docs/_PLAN.md`; use the project's existing docs folder if there is one, creating the folder if it does not exist yet. It lets a fresh session continue after the context resets, it tells the check script which files to expect, and it is where the user's approval gets written down so it is not just a line in a chat transcript that later gets lost.
+The plan file is the only file written before generation starts (Step 5). Its path is `<docs folder>/_PLAN.md`, where `<docs folder>` is `docs_folder` from the profile (`audit-procedure.md` section 2); create the folder if it does not exist yet. It lets a fresh session continue after the context resets, it tells the check script which files to expect, and it is where the user's approval gets written down so it is not just a line in a chat transcript that later gets lost.
 
 Format:
 
@@ -96,6 +96,8 @@ Format:
 > Progress checklist for the project-docs-manager skill. Safe to delete when finished.
 
 Mode: standard · Preset: full · Created: <date if you know it>
+Docs folder: docs
+Root exceptions: none
 Approved: <the user's exact reply at the gate, e.g. "do all Creates + Updates">
 
 ## Profile (frozen)
@@ -106,18 +108,26 @@ Approved: <the user's exact reply at the gate, e.g. "do all Creates + Updates">
 PROVIDER_ADAPTER_SPEC.md -> PLUGIN_INTERFACE_SPEC.md
 
 ## Files
-| # | File | Type | Action | Status |
-|---|------|------|--------|--------|
-| 1 | GLOSSARY.md | Reference | Create | todo |
-| 2 | PROJECT_SPEC.md | Explanation | Create | todo |
+| # | File | Type | Action | Status | Target |
+|---|------|------|--------|--------|--------|
+| 1 | GLOSSARY.md | Reference | Create | todo | docs/GLOSSARY.md |
+| 2 | PROJECT_SPEC.md | Explanation | Create | todo | docs/PROJECT_SPEC.md |
+| 3 | README.md | Explanation | Update | todo | README.md |
 ```
+
+With `layout: categorized` the Target column carries the category folder, for example `docs/api/API_SPEC.md`.
 
 Rules:
 
 - The `Approved:` line is mandatory and is written before any catalog file. On the fast path, write `Approved: fast path (<the reasons from section 2>)` instead of a user quote, since there was no explicit reply to quote.
+- The `Docs folder:` line is mandatory and records the resolved `<docs folder>`. Every generated file except `README.md` and `AGENTS.md` goes there; verification uses it for `--docs` and `--plan`.
+- `Root exceptions:` is mandatory and lists managed docs **other than `README.md` and `AGENTS.md`** that already existed at the project root and are being updated in place, comma-separated, or `none`. `README.md` and `AGENTS.md` are always allowed at the root and are never root exceptions. New files are never written to the root except those two.
+- The check script fails when either line is missing, and when `Docs folder:` does not match the `--docs` path.
 - One row for every approved file, in catalog batch order, extras last. Status is `todo`, `done`, or `blocked`.
+- `Target` is the path of the file relative to the repository root, written before generation and never re-derived. `flat`: `<docs folder>/<FILE>.md`, plus `README.md` and `AGENTS.md` at the root and root exceptions at their root path. `categorized`: `<docs folder>/<category>/<FILE>.md` using the Category column in `catalog.md`; `00_DOCS_INDEX.md` stays at `<docs folder>/00_DOCS_INDEX.md`, and `README.md` and `AGENTS.md` stay at the root. An existing file keeps its current path as its Target under either layout, and an alias uses the real alias filename. `_PLAN.md` itself is not a row and always stays at `<docs folder>/_PLAN.md`.
+- The frozen profile's `layout:` line records the layout for the whole plan. A plan written before the Target column existed has no Target cells and is still valid: the check then falls back to the flat rules. With `layout: categorized` a missing Target is an error, because the folder cannot be guessed.
 - After each file is written and self-checked, change its status to `done`. If a file cannot be finished, set `blocked` and say why in the final report.
-- Resume: read the plan. Tell the user "Resuming: <n> done, <m> todo." Skip Steps 1 to 5 and continue at Step 6 with the first `todo` row, using the frozen profile and the existing `Approved:` line. The user's earlier approval still holds for the rows in the plan.
+- Resume: find `_PLAN.md` in the project's docs-like folders (`docs`, `doc`, `documentation`, `wiki`, `adr`, `rfcs`, `specs`, `design`) or at the repository root. If more than one exists, ask which one. Read the plan and use its `Docs folder:` for every write and check, and each row's `Target` for the path to write; do not re-derive either of them. Tell the user "Resuming: <n> done, <m> todo." Skip Steps 1 to 5 and continue at Step 6 with the first `todo` row, using the frozen profile, the root exceptions, and the existing `Approved:` line. The user's earlier approval still holds for the rows in the plan.
 - Do not delete an old plan until the user approves a new one.
 
 ## 5. Aliases

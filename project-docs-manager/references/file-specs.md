@@ -187,16 +187,16 @@ Forbidden: options, alternatives, and design rationale.
 
 ### AGENTS.md (How-to)
 Contains: rules for AI coding agents. The "Steps" section is the workflow for every task (read the docs, plan, change, test, update the docs). Add sections for each rule group: what to read first, identity rules, architecture rules, state-machine rules, error handling, testing requirements, documentation rules, security rules, file locations, forbidden actions.
-Forbidden: rules that contradict a spec; rules with no reason given.
+Forbidden: rules that contradict a spec; rules with no reason given; a command that belongs to the docs generator rather than the project.
 
 ### CONTEXT.md (Explanation)
 Contains: a compact digest: project identity, one text architecture diagram, the core abstraction chain, an identity-model summary, key behaviors, and a reading order (which docs to read for which task). It adds no new facts: every statement must appear in the file that owns it.
 Forbidden: a fact that is not in an owner file; alternatives considered or a worked example (CONTEXT uses the light Explanation skeleton — it summarizes, it does not argue).
 
 ### README.md (Explanation)
-Contains: what the project is and why it exists (Overview); a short bullet list of what it does (Features); a 5-line Quick start that points to GETTING_STARTED.md (or to DEVELOPMENT.md when there is no tutorial) rather than repeating its steps; links to 00_DOCS_INDEX.md and any doc a new reader should see first (Documentation). README uses its own skeleton, not the generic Explanation one (`diataxis.md` section 4).
+Contains: what the project is and why it exists (Overview); a short bullet list of what it does (Features); a 5-line Quick start that points to GETTING_STARTED.md (or to DEVELOPMENT.md when there is no tutorial) rather than repeating its steps; links to the docs index with its real path (for example `docs/00_DOCS_INDEX.md`) and any doc a new reader should see first (Documentation). README uses its own skeleton, not the generic Explanation one (`diataxis.md` section 4).
 Forbidden: full setup steps (GETTING_STARTED owns them); spec tables; alternatives considered or a worked example.
 
 ### 00_DOCS_INDEX.md (Reference)
-Contains: every existing doc with its Diátaxis type and a one-line purpose; a suggested reading order for small models; a "question to file" lookup table. List only files that exist. Write it last, after the glossary sweep.
+Contains: every existing doc with its Diátaxis type and a one-line purpose; a suggested reading order for small models; a "question to file" lookup table. List only files that exist. Write it last, after the glossary sweep. Links are relative to the index file: `../README.md` for the root README, and bare names for files in the same folder.
 Forbidden: listing a file that does not exist.
