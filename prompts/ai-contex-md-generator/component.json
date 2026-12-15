@@ -1,0 +1,7 @@
+{
+  "schema": 1,
+  "id": "ai-contex-md-generator",
+  "type": "prompt",
+  "version": "0.1.0",
+  "entrypoint": "PROMPT.md"
+}

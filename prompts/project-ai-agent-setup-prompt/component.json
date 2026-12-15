@@ -1,0 +1,7 @@
+{
+  "schema": 1,
+  "id": "project-ai-agent-setup-prompt",
+  "type": "prompt",
+  "version": "0.1.0",
+  "entrypoint": "PROMPT.md"
+}
