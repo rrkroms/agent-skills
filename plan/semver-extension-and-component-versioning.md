@@ -1,6 +1,6 @@
 # Plan: Standalone SemVer Extension and Component Versioning
 
-- **Status:** Stages 0-2, shared infrastructure, CI, and external GitHub enforcement are complete; `project-docs-manager` acceptance/versioning, historical releases, and the future installation mechanism remain pending.
+- **Status:** All current repository stages are complete, including acceptance-backed historical releases and external GitHub enforcement. Only the future installation mechanism and later DevKit migration remain undecided.
 - **Saved:** 2026-12-15
 - **Updated:** 2026-12-15 after the local `project-docs-manager` and `master` integration merges
 - **Repository:** `agent-skills`
@@ -572,8 +572,8 @@ The implementation review resolved the initial decisions as follows:
 
 As of 2026-12-15:
 
-- `master` is integrated and pushed at `e08e2909a067f9a2459f8c5255b0adba808f0408`.
-- The first component validation workflow passed on that commit: <https://github.com/rrkroms/agent-skills/actions/runs/49604201299>.
+- `master` is integrated and pushed at `a901be538cbb710bd9fa29756da9ff730f2d5c71` after PR #1 merged with a two-parent merge commit.
+- The first component validation workflow passed at `e08e290`: <https://github.com/rrkroms/agent-skills/actions/runs/49604201299>. Post-merge validation also passed at `a901be5`: <https://github.com/rrkroms/agent-skills/actions/runs/49626931936>.
 - `project-aware-model-recommender` is committed at `a5ddb44f8723113b2942c3dc95635dbeeb468da8` with 101 tests passing.
 - `skill-extensions` is committed at `45742d23ade0b67322f0f27b69ca717e3497b2a9` with its existing extension payload unchanged.
 - `prompts` is committed at `5cfd036933cb0a2e8de7c98030953dc87079612a` with four 100% content-preserving prompt moves and initial `0.1.0` manifests.
@@ -581,8 +581,14 @@ As of 2026-12-15:
 - The integrated catalog contains seven versioned components and keeps `project-docs-manager` explicitly legacy pending stronger acceptance evidence.
 - Every component integration into `master` used a deliberate two-parent `--no-ff` merge and preserved unrelated paths.
 - `AGENTS.md`, `CLAUDE.md`, `GEMINI.md`, and `plan/` belong only in separate orphan storage. Component metadata belongs on its related component branch, never in that orphan storage.
-- `project-docs-manager/component.json` and `CHANGELOG.md` remain uncommitted on the `project-docs-manager` branch pending acceptance; their proposed `0.10.0` mapping is not official.
-- Historical tags and packages require approval of the exact acceptance-backed ledger and a separate release approval.
+- The acceptance harness is committed at `6c4520e`; the acceptance-backed `0.3.0` baseline is committed at `91a41bf` on `project-docs-manager`.
+- The accepted historical mapping is `8b031c8` = `0.1.0`, `93f7342` = `0.2.0`, and `53a34d0` = `0.3.0`; all earlier candidates remain unversioned because required acceptance evidence is unavailable.
+- The integration PR was created at <https://github.com/rrkroms/agent-skills/pull/1>, passed validation, and merged at `a901be538cbb710bd9fa29756da9ff730f2d5c71`.
+- Immutable historical releases are published at:
+  - `0.1.0`: <https://github.com/rrkroms/agent-skills/releases/tag/skill/project-docs-manager/v0.1.0>, ZIP SHA-256 `303737a0cba7208df57e32cebe169ca83877a61cf4701b64107aae9b9ea23770`.
+  - `0.2.0`: <https://github.com/rrkroms/agent-skills/releases/tag/skill/project-docs-manager/v0.2.0>, ZIP SHA-256 `a52ebfd159b0d7a3e233c4f355dc9d4e03058b7a331184f5495ba1d5006c4292`.
+  - `0.3.0`: <https://github.com/rrkroms/agent-skills/releases/tag/skill/project-docs-manager/v0.3.0>, ZIP SHA-256 `f290d9d2d11f69d053a3eb1eeaa17dd1c863c1c1d81ff39653b37d9346ac73d7`.
+- Each historical release contains a deterministic component-only ZIP, checksum, and release notes. `isImmutable=true` was verified for all three.
 - The separate public governance orphan is published at root commit `016fd9bb43e52a0efa7c08b938bef953ba5395cb` and contains only `AGENTS.md`, `CLAUDE.md`, `GEMINI.md`, and `plan/`.
 - GitHub branch ruleset `29607984` now requires PRs and the `validate` check on `master`, blocks force pushes/deletion, and allows zero mandatory reviews so the owner can merge reviewed PRs after checks.
 - Tag-creation ruleset `29607987` restricts component tag creation to the repository owner; tag-immutability ruleset `29607989` prevents component tag updates/deletion with no bypass actors.
