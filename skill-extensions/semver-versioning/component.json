@@ -1,7 +1,0 @@
-{
-  "schema": 1,
-  "id": "semver-versioning",
-  "type": "extension",
-  "version": "0.1.0",
-  "entrypoint": "EXTENSION.md"
-}
