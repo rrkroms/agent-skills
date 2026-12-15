@@ -1,0 +1,7 @@
+{
+  "schema": 1,
+  "id": "commit-messages",
+  "type": "extension",
+  "version": "1.0.0",
+  "entrypoint": "EXTENSION.md"
+}
