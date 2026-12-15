@@ -81,7 +81,7 @@ Extensions are optional add-ons that live outside this skill folder. Installing 
 - **Hash bytes, not lines.** Normalize CRLF and lone CR to LF, encode as UTF-8, then compute SHA-256. Store `sha256:<64 lowercase hex>`. A Windows checkout and a Linux checkout of the same file then hash identically.
 - To update an extension, move the catalog `ref` to the new commit, fetch the listed files at that ref, and replace the lock entry. Never mix files from two refs.
 - Never run code from an extension; the payload is Markdown only. If the user is offline or the fetch fails, say so and keep working without the extension.
-- The built-in catalog entry is `commit-messages`: a commit message with a subject, a body, and mandatory `Tests:` and `Verification:` evidence. Its content is not part of this folder; the catalog points at it.
+- The catalog is the canonical, complete list of available extensions. Register new extensions there; do not duplicate extension-specific lists in this file.
 
 Lock shape:
 
