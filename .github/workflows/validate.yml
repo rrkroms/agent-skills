@@ -1,0 +1,50 @@
+name: Validate components
+
+on:
+  pull_request:
+  push:
+    branches:
+      - master
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    name: validate
+    runs-on: ubuntu-latest
+    env:
+      PYTHONDONTWRITEBYTECODE: '1'
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Validate component metadata and catalog
+        run: python scripts/validate_components.py
+
+      - name: Test governance and release utilities
+        run: python -m unittest discover -s scripts -p "test_*.py"
+
+      - name: Test project-docs-manager
+        run: python -m unittest discover -s scripts -p "test_*.py"
+        working-directory: project-docs-manager
+
+      - name: Verify project-docs-manager generated edition
+        working-directory: project-docs-manager
+        env:
+          REBUILT: ${{ runner.temp }}/project-docs-manager.ALL-IN-ONE.md
+        run: |
+          python scripts/build_all_in_one.py --out "$REBUILT"
+          python -c "import os; from pathlib import Path; assert Path('project-docs-manager.ALL-IN-ONE.md').read_bytes() == Path(os.environ['REBUILT']).read_bytes(), 'generated all-in-one file is stale'"
+
+      - name: Test project-aware-model-recommender
+        run: python -m unittest discover -s tests -p "test_*.py"
+        working-directory: project-aware-model-recommender
