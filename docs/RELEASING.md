@@ -68,8 +68,14 @@ Run from the repository root:
 ```powershell
 python scripts/validate_components.py
 python -m unittest discover -s scripts -p "test_*.py"
-python -m unittest discover -s project-docs-manager/scripts -p "test_*.py"
-python -m unittest discover -s project-aware-model-recommender/tests -p "test_*.py"
+
+Push-Location project-docs-manager
+python -m unittest discover -s scripts -p "test_*.py"
+Pop-Location
+
+Push-Location project-aware-model-recommender
+python -m unittest discover -s tests -p "test_*.py"
+Pop-Location
 ```
 
 Also run component-specific checks affected by the change. Regenerate generated files through their existing build scripts. Do not release while a required check is failing or was not run.
