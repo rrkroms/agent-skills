@@ -152,12 +152,13 @@ class NormalizationTests(unittest.TestCase):
         self.assertEqual(rank_routes([route], {"approx_tokens_from_bytes": 1000}, agent="opencode"), [])
 
     def test_strict_llmsfree_claim_requires_exact_active_offer(self):
+        from datetime import datetime, timedelta, timezone
         route = {
             "provider_name": "Provider A", "provider_key": "provider-a", "model_name": "Coder", "model_id": "vendor/coder",
             "api_protocol": "openai-chat-completions", "free_evidence_level": "third-party-verified-claim",
             "free_classification": "ongoing-free", "provider_status": "verified", "route_status": "active",
             "tool_call": True, "tool_call_scope": "provider-model-metadata", "context_tokens": 65536,
-            "context_scope": "provider-model-metadata", "no_card_required": True, "source_claimed_verified_at": "2026-11-29", "source_checked_at": "now", "warnings": [],
+            "context_scope": "provider-model-metadata", "no_card_required": True, "source_claimed_verified_at": (datetime.now(timezone.utc) - timedelta(hours=1)).isoformat(), "source_checked_at": "now", "warnings": [],
         }
         self.assertEqual(len(rank_routes([route], {"approx_tokens_from_bytes": 1000}, agent="opencode", free_evidence="strict")), 1)
         route["route_status"] = "ended"
@@ -199,8 +200,9 @@ class NormalizationTests(unittest.TestCase):
         # No tool-call evidence means it must not be described as agent-ready.
 
     def test_f24_requires_exact_provider_mapping_for_strict_free_claim(self):
+        from datetime import datetime, timedelta, timezone
         source = {"id": "f24-sales", "name": "F24 SALES", "url": "https://www.f24-sales.com/v1/models"}
-        data = {"data": [{"id": "org/model", "provider": "nvidia", "base_url": "https://integrate.api.nvidia.com/v1", "free": True, "status": "available", "last_tested": "2026-11-29T12:00:00Z"}]}
+        data = {"data": [{"id": "org/model", "provider": "nvidia", "base_url": "https://integrate.api.nvidia.com/v1", "free": True, "status": "available", "last_tested": (datetime.now(timezone.utc) - timedelta(hours=1)).isoformat()}]}
         route = merge_route_evidence(parse_f24(data, source))[0]
         self.assertEqual(route["provider_key"], "nvidia")
         self.assertEqual(len(rank_routes([route], {"approx_tokens_from_bytes": 100}, agent="opencode", require_tools=False, require_protocol=False)), 1)
@@ -258,8 +260,9 @@ class ProjectProfilerTests(unittest.TestCase):
 
 class RankingTests(unittest.TestCase):
     def test_strict_mode_excludes_catalogue_only(self):
+        from datetime import datetime, timedelta, timezone
         routes = [
-            {"provider_name": "Provider A", "model_name": "A", "model_id": "a", "api_protocol": "openai-chat-completions", "free_evidence_level": "third-party-live-unfunded-test-claim", "free_classification": "source-tested-free-route", "route_status": "active", "candidate_base_url": "https://provider-a.example/v1", "source_claimed_verified_at": "2026-11-29T00:00:00Z", "provider_key": "provider-a", "tool_call": True, "tool_call_scope": "route", "context_tokens": 32768, "context_scope": "route", "no_card_required": True, "source_checked_at": "now", "warnings": []},
+            {"provider_name": "Provider A", "model_name": "A", "model_id": "a", "api_protocol": "openai-chat-completions", "free_evidence_level": "third-party-live-unfunded-test-claim", "free_classification": "source-tested-free-route", "route_status": "active", "candidate_base_url": "https://provider-a.example/v1", "source_claimed_verified_at": (datetime.now(timezone.utc) - timedelta(hours=1)).isoformat(), "provider_key": "provider-a", "tool_call": True, "tool_call_scope": "route", "context_tokens": 32768, "context_scope": "route", "no_card_required": True, "source_checked_at": "now", "warnings": []},
             {"provider_name": "Provider B", "model_name": "B", "model_id": "b", "api_protocol": "openai-chat-completions", "free_evidence_level": "public-catalogue-only", "free_classification": "free", "tool_call": True, "tool_call_scope": "route", "context_tokens": 32768, "context_scope": "route", "no_card_required": True, "source_checked_at": "now", "warnings": []},
         ]
         project = {"approx_tokens_from_bytes": 1000}
