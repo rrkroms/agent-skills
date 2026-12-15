@@ -1,0 +1,101 @@
+name: Release component
+
+on:
+  push:
+    tags:
+      - 'skill/**'
+      - 'agent/**'
+      - 'prompt/**'
+      - 'extension/**'
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Existing component-scoped tag to package and publish
+        required: true
+        type: string
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    name: release
+    runs-on: ubuntu-latest
+    env:
+      PYTHONDONTWRITEBYTECODE: '1'
+    steps:
+      - name: Check out the approved tag
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref_type == 'tag' && github.ref || inputs.tag }}
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Verify annotated tag and clean tagged source
+        env:
+          TAG_NAME: ${{ github.ref_type == 'tag' && github.ref_name || inputs.tag }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git cat-file -t "$TAG_NAME")" = "tag"
+          test "$(git rev-parse "$TAG_NAME^{}")" = "$(git rev-parse HEAD)"
+          test -z "$(git status --porcelain)"
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Validate component metadata and catalog
+        run: python scripts/validate_components.py
+
+      - name: Test governance and release utilities
+        run: python -m unittest discover -s scripts -p "test_*.py"
+
+      - name: Test project-docs-manager
+        run: python -m unittest discover -s scripts -p "test_*.py"
+        working-directory: project-docs-manager
+
+      - name: Verify project-docs-manager generated edition
+        working-directory: project-docs-manager
+        env:
+          REBUILT: ${{ runner.temp }}/project-docs-manager.ALL-IN-ONE.md
+        run: |
+          python scripts/build_all_in_one.py --out "$REBUILT"
+          python -c "import os; from pathlib import Path; assert Path('project-docs-manager.ALL-IN-ONE.md').read_bytes() == Path(os.environ['REBUILT']).read_bytes(), 'generated all-in-one file is stale'"
+
+      - name: Test project-aware-model-recommender
+        run: python -m unittest discover -s tests -p "test_*.py"
+        working-directory: project-aware-model-recommender
+
+      - name: Package the tagged component
+        id: package
+        env:
+          TAG_NAME: ${{ github.ref_type == 'tag' && github.ref_name || inputs.tag }}
+        run: python scripts/release_component.py package --tag "$TAG_NAME" --output-dir dist
+
+      - name: Inspect release archive
+        run: python -m zipfile -l "${{ steps.package.outputs.archive }}"
+
+      - name: Publish GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG_NAME: ${{ github.ref_type == 'tag' && github.ref_name || inputs.tag }}
+          ARCHIVE: ${{ steps.package.outputs.archive }}
+          CHECKSUM: ${{ steps.package.outputs.checksum }}
+          NOTES: ${{ steps.package.outputs.notes }}
+          PRERELEASE: ${{ steps.package.outputs.prerelease }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          if gh release view "$TAG_NAME" >/dev/null 2>&1; then
+            echo "Refusing to replace existing release: $TAG_NAME" >&2
+            exit 1
+          fi
+          flags=()
+          if [[ "$PRERELEASE" == "true" ]]; then
+            flags+=(--prerelease)
+          fi
+          gh release create "$TAG_NAME" --draft --title "$TAG_NAME" --notes-file "$NOTES" "${flags[@]}"
+          gh release upload "$TAG_NAME" "$ARCHIVE" "$CHECKSUM"
+          gh release edit "$TAG_NAME" --draft=false
