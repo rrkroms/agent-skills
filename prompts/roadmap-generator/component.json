@@ -1,0 +1,7 @@
+{
+  "schema": 1,
+  "id": "roadmap-generator",
+  "type": "prompt",
+  "version": "0.1.0",
+  "entrypoint": "PROMPT.md"
+}
