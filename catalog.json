@@ -42,6 +42,14 @@
       "tag": "skill/project-aware-model-recommender/v0.1.0"
     },
     {
+      "id": "project-docs-manager",
+      "type": "skill",
+      "version": "0.3.0",
+      "path": "project-docs-manager",
+      "entrypoint": "SKILL.md",
+      "tag": "skill/project-docs-manager/v0.3.0"
+    },
+    {
       "id": "roadmap-generator",
       "type": "prompt",
       "version": "0.1.0",
@@ -58,13 +66,5 @@
       "tag": "extension/semver-versioning/v0.1.0"
     }
   ],
-  "legacy": [
-    {
-      "id": "project-docs-manager",
-      "type": "skill",
-      "path": "project-docs-manager",
-      "entrypoint": "SKILL.md",
-      "reason": "Pre-existing skill whose historical release ledger and current semantic-version baseline still require stronger acceptance evidence and explicit approval."
-    }
-  ]
+  "legacy": []
 }

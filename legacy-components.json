@@ -1,12 +1,4 @@
 {
   "schema": 1,
-  "legacy_components": [
-    {
-      "id": "project-docs-manager",
-      "type": "skill",
-      "path": "project-docs-manager",
-      "entrypoint": "SKILL.md",
-      "reason": "Pre-existing skill whose historical release ledger and current semantic-version baseline still require stronger acceptance evidence and explicit approval."
-    }
-  ]
+  "legacy_components": []
 }

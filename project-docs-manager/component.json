@@ -1,0 +1,7 @@
+{
+  "schema": 1,
+  "id": "project-docs-manager",
+  "type": "skill",
+  "version": "0.3.0",
+  "entrypoint": "SKILL.md"
+}
