@@ -51,6 +51,7 @@ observability: yes | planned | no         (real logging, metrics, tracing, or a 
 sensitive_data: yes | no                  (credentials, cookies, tokens, user prompts, personal data)
 existing_docs: list of paths (include pre-existing docs outside the docs folder, such as adr/ records)
 docs_quality: none | minimal | partial | complete
+layout: flat | categorized                (categorized only when the user asks for topic folders)
 ```
 
 Then add these free-text lines, one line each. You need them when you write the docs:
@@ -64,6 +65,8 @@ Then add these free-text lines, one line each. You need them when you write the 
 - `external_integrations`: databases, APIs, browsers, file systems, queues.
 
 Resolve `docs_folder` once, in this step, and reuse it everywhere (the plan, generation, verification): use an existing `docs`, `doc`, or `documentation` folder (prefer `docs` when more than one exists), otherwise `docs` and Step 5 creates it. Never use a special-purpose folder (`wiki`, `adr`, `rfcs`, `specs`, `design`) as the general docs target. Existing files stay where they are, even at the repository root; they are never moved to satisfy the layout.
+
+Resolve `layout` in this step too, and reuse it everywhere. Use `categorized` only when the user asked for topic folders or the docs folder already groups docs that way; otherwise use `flat`. Do not ask a separate question for it, and do not switch an existing flat docs set to categorized on your own. `flat` puts every managed doc directly in `<docs folder>`; `categorized` puts each new file in the folder named by its Category in `catalog.md`, while `00_DOCS_INDEX.md` stays at the docs-folder root and `README.md` and `AGENTS.md` stay at the repository root. Existing files keep their current path under either layout, and the plan records the resulting path per file (`modes.md` section 4).
 
 Example lines:
 

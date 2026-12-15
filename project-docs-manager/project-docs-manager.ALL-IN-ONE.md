@@ -26,7 +26,7 @@ Audit first, then generate, then verify. The audit decides which docs this proje
 |---|---|---|
 | This file | Workflow, safety rules, the approval gate | Always keep it in view |
 | `references/audit-procedure.md` | Reading order, project profile, scoring, existing-docs check, report format | Steps 1 to 4 |
-| `references/catalog.md` | The catalog of docs: type, order, trigger, ownership | Steps 2 to 6 |
+| `references/catalog.md` | The catalog of docs: type, order, trigger, ownership, category | Steps 2 to 6 |
 | `references/modes.md` | Presets, fast path, autonomous mode, no-source interview, plan file, aliases | Steps 0, 4, 5 |
 | `references/file-specs.md` | Required content for each doc | Step 6 |
 | `references/diataxis.md` | The four types, purity tests, file skeletons | Step 6 |
@@ -103,7 +103,7 @@ Lock shape:
 
 1. **Capability check.** Can you list and read files in the project? If not, stop and ask the user to paste the file tree (2 levels deep), README.md, the manifest files, and the list of existing docs. Do not guess the project.
 2. **Mode and preset.** Choose them from the table above. If nothing matches, use standard and `full`. Open `references/modes.md` if a preset, the fast mode, or a project without source code applies.
-3. **Resume check.** If the user said "continue" or similar, look for `_PLAN.md` in the project's docs-like folders (`docs`, `doc`, `documentation`, `wiki`, `adr`, `rfcs`, `specs`, `design`) or at the repository root. If more than one exists, ask which one. A plan with `todo` rows resumes without asking: use its `Docs folder:` for every write, then go to Step 6. If the user asked for a new run and an unfinished plan exists, ask one question: "Resume the unfinished plan, or start fresh?" If fresh, keep the old plan until the user approves the new one.
+3. **Resume check.** If the user said "continue" or similar, look for `_PLAN.md` in the project's docs-like folders (`docs`, `doc`, `documentation`, `wiki`, `adr`, `rfcs`, `specs`, `design`) or at the repository root. If more than one exists, ask which one. A plan with `todo` rows resumes without asking: use its `Docs folder:` and each row's `Target` for every write, then go to Step 6. If the user asked for a new run and an unfinished plan exists, ask one question: "Resume the unfinished plan, or start fresh?" If fresh, keep the old plan until the user approves the new one.
 
 ## Step 1 - Analyze the project
 
@@ -169,7 +169,7 @@ Then, in place of Block 6, print `Fast path: <the reasons>. Writing now.` and go
 
 ## Step 5 - Save the plan
 
-Open `references/modes.md` (section 4). Create `<docs folder>/_PLAN.md` (`docs_folder` from the profile; create the folder if it does not exist) with the docs folder, the root exceptions, the frozen profile, the alias map, and one row for each approved file with status `todo`. `Root exceptions` lists approved managed docs other than `README.md` and `AGENTS.md` that already exist at the repository root and will be updated in place; use `none` when there are none. `README.md` and `AGENTS.md` are always allowed at the root and are never root exceptions. This is the only file written before generation. If your context resets later, this file is how you continue. The check fails if `Docs folder:` or `Root exceptions:` is missing, or if `Docs folder:` does not match the `--docs` path.
+Open `references/modes.md` (section 4). Create `<docs folder>/_PLAN.md` (`docs_folder` from the profile; create the folder if it does not exist) with the docs folder, the root exceptions, the frozen profile (including `layout: flat` or `layout: categorized`), the alias map, and one row for each approved file with status `todo` and its `Target`. `Target` is the repository-root-relative path you will write: `<docs folder>/<FILE>.md` in flat layout, `<docs folder>/<category>/<FILE>.md` in categorized layout using the catalog's Category column, the file's current path for an existing file, and `README.md` or `AGENTS.md` at the root. Write it before generation and never re-derive it on resume. `Root exceptions` lists approved managed docs other than `README.md` and `AGENTS.md` that already exist at the repository root and will be updated in place; use `none` when there are none. `README.md` and `AGENTS.md` are always allowed at the root and are never root exceptions. This is the only file written before generation. If your context resets later, this file is how you continue. The check fails if `Docs folder:` or `Root exceptions:` is missing, or if `Docs folder:` does not match the `--docs` path.
 
 ## Step 6 - Generate
 
@@ -177,7 +177,7 @@ Open `references/diataxis.md`, `references/writing-standards.md`, `references/fi
 
 Write the approved files in catalog batch order (the Batch column; extras last in batch 9).
 
-**Output path.** Write every approved file to `<docs folder>/<FILE>.md`, using the folder recorded in the plan. `README.md` and `AGENTS.md` are the only managed docs created at the repository root; update an existing `AGENTS.md` in place. Create `<docs folder>` if it does not exist. Never create another managed doc at the repository root. If an approved managed file other than `README.md` or `AGENTS.md` already exists at the root, leave it there, update it in place, and list it in the plan's `Root exceptions:` line (Step 5).
+**Output path.** Write every approved file at the `Target` in its plan row, creating the folder if it does not exist. Flat layout (the default) is `<docs folder>/<FILE>.md`. Categorized layout is opt-in (`layout: categorized` in the profile): use the Category column in `references/catalog.md` and write `<docs folder>/<category>/<FILE>.md`, with `extras/` for an extra that has no category of its own. `00_DOCS_INDEX.md` and `_PLAN.md` stay at the docs-folder root in both layouts. `README.md` and `AGENTS.md` are the only managed docs created at the repository root; update an existing `AGENTS.md` in place. Never create another managed doc at the repository root, and never move an existing file into a category folder — an existing file keeps its current path as its Target. If an approved managed file other than `README.md` or `AGENTS.md` already exists at the root, leave it there, update it in place, and list it in the plan's `Root exceptions:` line (Step 5).
 
 For each file, one at a time:
 
@@ -185,9 +185,9 @@ For each file, one at a time:
 2. If the file uses a table that another file owns, open the owner and copy the block inside copy markers. Do not retype it.
 3. Write the file with the skeleton for its Diátaxis type. Every claim gets evidence or a tag.
 4. Run the per-file self-check. Fix problems before you go on.
-5. Mark the row `done` in the plan and print one status line with the resolved path: `✓ <docs folder>/<FILE> · type · N lines · UNKNOWN: n · PLANNED: n · PROPOSED: n`.
+5. Mark the row `done` in the plan and print one status line with the resolved path: `✓ <Target> · type · N lines · UNKNOWN: n · PLANNED: n · PROPOSED: n`.
 
-Update means edit in place: keep accurate human-written content, fix what is stale, and add the missing skeleton sections and the header line. Replace means rewrite the whole file. After batch 9 and before the index: sweep GLOSSARY.md (an Update in place) and add every term that appears in two or more files but is missing. Write 00_DOCS_INDEX.md last, and list only files that exist. Write sequentially. Parallel writing is allowed only under the conditions in `references/modes.md` (section 6).
+Update means edit in place: keep accurate human-written content, fix what is stale, and add the missing skeleton sections and the header line. Replace means rewrite the whole file. After batch 9 and before the index: sweep GLOSSARY.md (an Update in place) and add every term that appears in two or more files but is missing. Write 00_DOCS_INDEX.md last, and list only files that exist, linking each one with its real path relative to the index (`api/API_SPEC.md` in categorized layout, `../README.md` for the root README). Write sequentially. Parallel writing is allowed only under the conditions in `references/modes.md` (section 6).
 
 ## Step 7 - Verify
 
@@ -270,6 +270,7 @@ observability: yes | planned | no         (real logging, metrics, tracing, or a 
 sensitive_data: yes | no                  (credentials, cookies, tokens, user prompts, personal data)
 existing_docs: list of paths (include pre-existing docs outside the docs folder, such as adr/ records)
 docs_quality: none | minimal | partial | complete
+layout: flat | categorized                (categorized only when the user asks for topic folders)
 ```
 
 Then add these free-text lines, one line each. You need them when you write the docs:
@@ -283,6 +284,8 @@ Then add these free-text lines, one line each. You need them when you write the 
 - `external_integrations`: databases, APIs, browsers, file systems, queues.
 
 Resolve `docs_folder` once, in this step, and reuse it everywhere (the plan, generation, verification): use an existing `docs`, `doc`, or `documentation` folder (prefer `docs` when more than one exists), otherwise `docs` and Step 5 creates it. Never use a special-purpose folder (`wiki`, `adr`, `rfcs`, `specs`, `design`) as the general docs target. Existing files stay where they are, even at the repository root; they are never moved to satisfy the layout.
+
+Resolve `layout` in this step too, and reuse it everywhere. Use `categorized` only when the user asked for topic folders or the docs folder already groups docs that way; otherwise use `flat`. Do not ask a separate question for it, and do not switch an existing flat docs set to categorized on your own. `flat` puts every managed doc directly in `<docs folder>`; `categorized` puts each new file in the folder named by its Category in `catalog.md`, while `00_DOCS_INDEX.md` stays at the docs-folder root and `README.md` and `AGENTS.md` stay at the repository root. Existing files keep their current path under either layout, and the plan records the resulting path per file (`modes.md` section 4).
 
 Example lines:
 
@@ -411,6 +414,7 @@ Contents: 1 How to read this table · 2 The catalog · 3 Extras
 - **Type** is the Diátaxis type: Tutorial, How-to, Reference, or Explanation. It is fixed for every catalog file (definitions: `diataxis.md`).
 - **Batch** is the writing order, 1 first and 10 last. A file may use only definitions from earlier batches or from itself. The index is last because it lists what exists. CONTEXT is in batch 9 because it summarizes the specs.
 - **Recommended when** uses the profile keys from `audit-procedure.md` section 2. `= yes/planned` means the key is `yes` or `planned`. "Always" means Recommended for every project. The trigger is a default: override it only with cited evidence.
+- **Category** is the folder used only when the profile says `layout: categorized` (`audit-procedure.md` section 2). A folder name means `<docs folder>/<category>/<FILE>.md`. `root` means the repository root (`README.md`, `AGENTS.md`); `index` means the docs-folder root (`00_DOCS_INDEX.md`). With `layout: flat` (the default) this column is ignored: every managed doc sits directly in `<docs folder>/`. Category folders and their scope: `foundation` (what the project is and the words it uses), `architecture` (how it is designed and why), `api` (public interfaces and provider contracts), `lifecycle` (objects with states or long lives), `workflows` (cross-cutting behavior), `infrastructure` (data, errors, security, privacy, observability, runtime), `operations` (running and configuring the system), `implementation` (building, testing, maintaining), `extras` (the fallback for extras).
 - **Owns; does NOT own** names the single source of truth for a fact. The owner holds the original. Any other file that needs the fact holds a copy inside copy markers (`writing-standards.md` section 2). Names in this column are catalog names without `.md`.
 - Catalog names are fixed identifiers. A project may use another filename for a file (an alias, `modes.md` section 5). The report, the plan, and this catalog still use the catalog name.
 - The rows are sorted by batch. That order is also the row order of the report table.
@@ -418,60 +422,60 @@ Contents: 1 How to read this table · 2 The catalog · 3 Extras
 
 ## 2. The catalog
 
-| # | File | Type | Batch | Recommended when | Owns; does NOT own |
-|---|------|------|-------|------------------|--------------------|
-| 1 | GLOSSARY.md | Reference | 1 | Always | Owns: term definitions, "is NOT" and "avoid" words. Not: entity fields (IDENTITY_MODEL) |
-| 2 | PROJECT_SPEC.md | Explanation | 1 | Always | Owns: goals, non-goals, requirement IDs, success criteria. Not: design (ARCHITECTURE), schedule (ROADMAP) |
-| 3 | IDENTITY_MODEL.md | Reference | 1 | entities = yes/planned | Owns: entities, ID formats, relationships, ownership. Not: wire payloads (DATA_CONTRACTS), states (STATE_MACHINES) |
-| 4 | ARCHITECTURE.md | Explanation | 2 | Always | Owns: components, boundaries, data-flow story, trade-offs, fault boundaries. Not: file tree (STRUCTURE), per-request pipeline (REQUEST_LIFECYCLE) |
-| 5 | STATE_MACHINES.md | Reference | 2 | stateful_entities = yes/planned | Owns: every state table and transition table. Not: behavior around the states (lifecycle files) |
-| 6 | DATA_CONTRACTS.md | Reference | 2 | exposes_api or entities = yes/planned, or a config schema exists | Owns: payload shapes, value objects, enums, config schema types. Not: endpoint list (API_SPEC), entity ownership (IDENTITY_MODEL) |
-| 7 | CAPABILITIES.md | Reference | 2 | capability_flags = yes/planned | Owns: capability vocabulary, defaults, negotiation rules. Not: support per provider (PROVIDER_CAPABILITY_MATRIX) |
-| 8 | API_SPEC.md | Reference | 3 | exposes_api = yes/planned, or project_type = library or cli | Owns: endpoints, commands, or public functions, protocol status mapping, auth, limits. Not: error meaning and retry (ERRORS_AND_RECOVERY), payload types (DATA_CONTRACTS) |
-| 9 | MODEL_REGISTRY.md | Reference | 3 | providers = multi/adapters, or a model list exists | Owns: model ID format, registry, resolution, deprecation. Not: capability support (PROVIDER_CAPABILITY_MATRIX) |
-| 10 | OPENAI_COMPATIBILITY.md | Reference | 3 | openai_style = yes/planned | Owns: translation rules, supported/partial/unsupported table, deviations. Not: the native API (API_SPEC) |
-| 11 | PROVIDER_ADAPTER_SPEC.md | Reference | 4 | providers = multi/adapters | Owns: adapter interface, adapter lifecycle, error mapping, extension points. Not: which provider supports what (PROVIDER_CAPABILITY_MATRIX) |
-| 12 | PROVIDER_CAPABILITY_MATRIX.md | Reference | 4 | providers = multi/adapters and capability_flags = yes/planned | Owns: capabilities by provider table, per-provider detail, update policy. Not: capability definitions (CAPABILITIES) |
-| 13 | BROWSER_RUNTIME.md | Reference | 4 | browser_automation = yes/planned | Owns: launch, pooling, isolation, health checks, and crash recovery of the browser or automation runtime. Not: generic limits (RESOURCE_MANAGEMENT) |
-| 14 | ACCOUNT_MANAGER.md | Reference | 5 | multi_account = yes/planned | Owns: account storage, selection policy, rotation, health, limits, failover. Not: state tables (STATE_MACHINES) |
-| 15 | SESSION_MANAGER.md | Reference | 5 | sessions = yes/planned | Owns: session creation, reuse, expiry, concurrency, recovery. Not: state tables (STATE_MACHINES) |
-| 16 | TASK_LIFECYCLE.md | Reference | 5 | scheduler = yes/planned, or tasks have states | Owns: task creation, continuation, cancellation, completion. Not: scheduling order (TASK_SCHEDULER), state tables (STATE_MACHINES) |
-| 17 | TASK_SCHEDULER.md | Reference | 5 | scheduler = yes/planned | Owns: queueing, priority, admission, dispatch order, failure handling. Not: task states (STATE_MACHINES) |
-| 18 | REQUEST_LIFECYCLE.md | Reference | 5 | exposes_api = yes/planned | Owns: the path of one request (pipeline, timeouts, idempotency, cancellation). Not: endpoint shapes (API_SPEC) |
-| 19 | TOOL_CALLING.md | Reference | 6 | tool_calling = yes/planned | Owns: tool-call schema, execution loop, parallel calls, errors. Not: stream framing (STREAMING) |
-| 20 | STREAMING.md | Reference | 6 | streaming = yes/planned | Owns: framing, chunk format, ordering, backpressure, cancel, mid-stream errors. Not: tool semantics (TOOL_CALLING) |
-| 21 | RESOURCE_MANAGEMENT.md | Reference | 6 | pool, limit, or cleanup code exists | Owns: pools, limits, quotas, backpressure, cleanup. Not: browser specifics (BROWSER_RUNTIME) |
-| 22 | DATABASE_SCHEMA.md | Reference | 6 | database is not none | Owns: tables or collections, columns, constraints, indexes, migrations, restart recovery. Not: domain meaning (IDENTITY_MODEL) |
-| 23 | ERRORS_AND_RECOVERY.md | Reference | 6 | project_type = api_service or app, or error-handling code exists | Owns: error categories and codes, retry semantics, recovery flows. Not: protocol status mapping (API_SPEC) |
-| 24 | SECURITY.md | Reference | 7 | project_type = api_service, or sensitive_data = yes | Owns: security controls (authentication, authorization, data protection, network, secrets, audit). Not: privacy retention (PRIVACY), reasons for choices (DECISIONS) |
-| 25 | PRIVACY.md | Reference | 7 | sensitive_data = yes | Owns: data collected and not collected, retention, deletion, logging controls. Not: security controls (SECURITY) |
-| 26 | OBSERVABILITY.md | Reference | 7 | observability = yes/planned, or deployment = yes | Owns: log schema, metrics, traces, events, correlation IDs, alert rules. Not: dashboard screens (DASHBOARD_SPEC) |
-| 27 | DASHBOARD_SPEC.md | Reference | 7 | dashboard = yes/planned | Owns: pages, fields, filters, charts, refresh. Not: metric definitions (OBSERVABILITY) |
-| 28 | CONFIGURATION.md | Reference | 7 | config = files or both | Owns: config file options, defaults, validation, precedence. Not: environment variables (ENV) |
-| 29 | ENV.md | Reference | 7 | config = env or both | Owns: environment variables. Not: config files (CONFIGURATION) |
-| 30 | STRUCTURE.md | Reference | 7 | Always | Owns: source tree, dependency direction, naming conventions. Not: component design (ARCHITECTURE) |
-| 31 | TESTING.md | How-to | 8 | tests = some or ci; else Optional | Owns: how to run and write tests, mocks, fixtures, CI. Not: acceptance items (ARCHITECTURE_CHECKLIST) |
-| 32 | IMPLEMENTATION_GUIDE.md | How-to | 8 | source_code = no or partial; else Optional | Owns: build order with per-phase deliverables and verification. Not: why and when (ROADMAP) |
-| 33 | ARCHITECTURE_CHECKLIST.md | How-to | 8 | ARCHITECTURE is Recommended and project_type = api_service, app, or framework; else Optional | Owns: verifiable acceptance items, sign-off table. Not: definitions (the owner files) |
-| 34 | DECISIONS.md | Explanation | 8 | ADR files exist or notable trade-offs are visible; else Optional | Owns: decision records (the why). Not: current-state specs (the owner files) |
-| 35 | ROADMAP.md | Explanation | 8 | roadmap or TODO evidence exists; else Optional | Owns: planned work, milestones, success criteria. Not: build steps (IMPLEMENTATION_GUIDE) |
-| 36 | DEVELOPMENT.md | How-to | 9 | Always | Owns: dev setup, commands, task recipes (adding X, migrations), debugging. Not: first-run tutorial (GETTING_STARTED) |
-| 37 | GETTING_STARTED.md | Tutorial | 9 | runnable = yes/planned | Owns: one guaranteed path to a first working result. Not: options or theory |
-| 38 | AGENTS.md | How-to | 9 | Always | Owns: rules for AI coding agents (commands, conventions, forbidden actions, file locations). Not: project overview (CONTEXT) |
-| 39 | CONTEXT.md | Explanation | 9 | 10 or more other files are Recommended (score this row last); else Optional | Owns: nothing new; a compact digest for AI agents (identity, one diagram, key behaviors, reading order). Not: new facts |
-| 40 | README.md | Explanation | 9 | Always | Owns: what and why, status, key features, links. Not: quickstart steps (GETTING_STARTED), specs (the owner files) |
-| 41 | 00_DOCS_INDEX.md | Reference | 10 | Always | Owns: file list with types, reading order, question-to-file lookup. Not: content |
+| # | File | Type | Batch | Category | Recommended when | Owns; does NOT own |
+|---|------|------|-------|----------|------------------|--------------------|
+| 1 | GLOSSARY.md | Reference | 1 | foundation | Always | Owns: term definitions, "is NOT" and "avoid" words. Not: entity fields (IDENTITY_MODEL) |
+| 2 | PROJECT_SPEC.md | Explanation | 1 | foundation | Always | Owns: goals, non-goals, requirement IDs, success criteria. Not: design (ARCHITECTURE), schedule (ROADMAP) |
+| 3 | IDENTITY_MODEL.md | Reference | 1 | foundation | entities = yes/planned | Owns: entities, ID formats, relationships, ownership. Not: wire payloads (DATA_CONTRACTS), states (STATE_MACHINES) |
+| 4 | ARCHITECTURE.md | Explanation | 2 | architecture | Always | Owns: components, boundaries, data-flow story, trade-offs, fault boundaries. Not: file tree (STRUCTURE), per-request pipeline (REQUEST_LIFECYCLE) |
+| 5 | STATE_MACHINES.md | Reference | 2 | architecture | stateful_entities = yes/planned | Owns: every state table and transition table. Not: behavior around the states (lifecycle files) |
+| 6 | DATA_CONTRACTS.md | Reference | 2 | architecture | exposes_api or entities = yes/planned, or a config schema exists | Owns: payload shapes, value objects, enums, config schema types. Not: endpoint list (API_SPEC), entity ownership (IDENTITY_MODEL) |
+| 7 | CAPABILITIES.md | Reference | 2 | architecture | capability_flags = yes/planned | Owns: capability vocabulary, defaults, negotiation rules. Not: support per provider (PROVIDER_CAPABILITY_MATRIX) |
+| 8 | API_SPEC.md | Reference | 3 | api | exposes_api = yes/planned, or project_type = library or cli | Owns: endpoints, commands, or public functions, protocol status mapping, auth, limits. Not: error meaning and retry (ERRORS_AND_RECOVERY), payload types (DATA_CONTRACTS) |
+| 9 | MODEL_REGISTRY.md | Reference | 3 | api | providers = multi/adapters, or a model list exists | Owns: model ID format, registry, resolution, deprecation. Not: capability support (PROVIDER_CAPABILITY_MATRIX) |
+| 10 | OPENAI_COMPATIBILITY.md | Reference | 3 | api | openai_style = yes/planned | Owns: translation rules, supported/partial/unsupported table, deviations. Not: the native API (API_SPEC) |
+| 11 | PROVIDER_ADAPTER_SPEC.md | Reference | 4 | api | providers = multi/adapters | Owns: adapter interface, adapter lifecycle, error mapping, extension points. Not: which provider supports what (PROVIDER_CAPABILITY_MATRIX) |
+| 12 | PROVIDER_CAPABILITY_MATRIX.md | Reference | 4 | api | providers = multi/adapters and capability_flags = yes/planned | Owns: capabilities by provider table, per-provider detail, update policy. Not: capability definitions (CAPABILITIES) |
+| 13 | BROWSER_RUNTIME.md | Reference | 4 | infrastructure | browser_automation = yes/planned | Owns: launch, pooling, isolation, health checks, and crash recovery of the browser or automation runtime. Not: generic limits (RESOURCE_MANAGEMENT) |
+| 14 | ACCOUNT_MANAGER.md | Reference | 5 | lifecycle | multi_account = yes/planned | Owns: account storage, selection policy, rotation, health, limits, failover. Not: state tables (STATE_MACHINES) |
+| 15 | SESSION_MANAGER.md | Reference | 5 | lifecycle | sessions = yes/planned | Owns: session creation, reuse, expiry, concurrency, recovery. Not: state tables (STATE_MACHINES) |
+| 16 | TASK_LIFECYCLE.md | Reference | 5 | lifecycle | scheduler = yes/planned, or tasks have states | Owns: task creation, continuation, cancellation, completion. Not: scheduling order (TASK_SCHEDULER), state tables (STATE_MACHINES) |
+| 17 | TASK_SCHEDULER.md | Reference | 5 | lifecycle | scheduler = yes/planned | Owns: queueing, priority, admission, dispatch order, failure handling. Not: task states (STATE_MACHINES) |
+| 18 | REQUEST_LIFECYCLE.md | Reference | 5 | lifecycle | exposes_api = yes/planned | Owns: the path of one request (pipeline, timeouts, idempotency, cancellation). Not: endpoint shapes (API_SPEC) |
+| 19 | TOOL_CALLING.md | Reference | 6 | workflows | tool_calling = yes/planned | Owns: tool-call schema, execution loop, parallel calls, errors. Not: stream framing (STREAMING) |
+| 20 | STREAMING.md | Reference | 6 | workflows | streaming = yes/planned | Owns: framing, chunk format, ordering, backpressure, cancel, mid-stream errors. Not: tool semantics (TOOL_CALLING) |
+| 21 | RESOURCE_MANAGEMENT.md | Reference | 6 | workflows | pool, limit, or cleanup code exists | Owns: pools, limits, quotas, backpressure, cleanup. Not: browser specifics (BROWSER_RUNTIME) |
+| 22 | DATABASE_SCHEMA.md | Reference | 6 | infrastructure | database is not none | Owns: tables or collections, columns, constraints, indexes, migrations, restart recovery. Not: domain meaning (IDENTITY_MODEL) |
+| 23 | ERRORS_AND_RECOVERY.md | Reference | 6 | infrastructure | project_type = api_service or app, or error-handling code exists | Owns: error categories and codes, retry semantics, recovery flows. Not: protocol status mapping (API_SPEC) |
+| 24 | SECURITY.md | Reference | 7 | infrastructure | project_type = api_service, or sensitive_data = yes | Owns: security controls (authentication, authorization, data protection, network, secrets, audit). Not: privacy retention (PRIVACY), reasons for choices (DECISIONS) |
+| 25 | PRIVACY.md | Reference | 7 | infrastructure | sensitive_data = yes | Owns: data collected and not collected, retention, deletion, logging controls. Not: security controls (SECURITY) |
+| 26 | OBSERVABILITY.md | Reference | 7 | infrastructure | observability = yes/planned, or deployment = yes | Owns: log schema, metrics, traces, events, correlation IDs, alert rules. Not: dashboard screens (DASHBOARD_SPEC) |
+| 27 | DASHBOARD_SPEC.md | Reference | 7 | operations | dashboard = yes/planned | Owns: pages, fields, filters, charts, refresh. Not: metric definitions (OBSERVABILITY) |
+| 28 | CONFIGURATION.md | Reference | 7 | operations | config = files or both | Owns: config file options, defaults, validation, precedence. Not: environment variables (ENV) |
+| 29 | ENV.md | Reference | 7 | operations | config = env or both | Owns: environment variables. Not: config files (CONFIGURATION) |
+| 30 | STRUCTURE.md | Reference | 7 | implementation | Always | Owns: source tree, dependency direction, naming conventions. Not: component design (ARCHITECTURE) |
+| 31 | TESTING.md | How-to | 8 | implementation | tests = some or ci; else Optional | Owns: how to run and write tests, mocks, fixtures, CI. Not: acceptance items (ARCHITECTURE_CHECKLIST) |
+| 32 | IMPLEMENTATION_GUIDE.md | How-to | 8 | implementation | source_code = no or partial; else Optional | Owns: build order with per-phase deliverables and verification. Not: why and when (ROADMAP) |
+| 33 | ARCHITECTURE_CHECKLIST.md | How-to | 8 | implementation | ARCHITECTURE is Recommended and project_type = api_service, app, or framework; else Optional | Owns: verifiable acceptance items, sign-off table. Not: definitions (the owner files) |
+| 34 | DECISIONS.md | Explanation | 8 | architecture | ADR files exist or notable trade-offs are visible; else Optional | Owns: decision records (the why). Not: current-state specs (the owner files) |
+| 35 | ROADMAP.md | Explanation | 8 | implementation | roadmap or TODO evidence exists; else Optional | Owns: planned work, milestones, success criteria. Not: build steps (IMPLEMENTATION_GUIDE) |
+| 36 | DEVELOPMENT.md | How-to | 9 | implementation | Always | Owns: dev setup, commands, task recipes (adding X, migrations), debugging. Not: first-run tutorial (GETTING_STARTED) |
+| 37 | GETTING_STARTED.md | Tutorial | 9 | operations | runnable = yes/planned | Owns: one guaranteed path to a first working result. Not: options or theory |
+| 38 | AGENTS.md | How-to | 9 | root | Always | Owns: rules for AI coding agents (commands, conventions, forbidden actions, file locations). Not: project overview (CONTEXT) |
+| 39 | CONTEXT.md | Explanation | 9 | foundation | 10 or more other files are Recommended (score this row last); else Optional | Owns: nothing new; a compact digest for AI agents (identity, one diagram, key behaviors, reading order). Not: new facts |
+| 40 | README.md | Explanation | 9 | root | Always | Owns: what and why, status, key features, links. Not: quickstart steps (GETTING_STARTED), specs (the owner files) |
+| 41 | 00_DOCS_INDEX.md | Reference | 10 | index | Always | Owns: file list with types, reading order, question-to-file lookup. Not: content |
 
 ## 3. Extras (not in the catalog)
 
 Add an extra file only when project evidence requires it. Maximum 6 extras. Each needs a name, a Diátaxis type, an evidence path, and a one-line purpose. Extras are written in batch 9, after the catalog files of batches 1 to 8.
 
-| Evidence found | Extra to propose | Type |
-|---|---|---|
-| Dockerfile, compose file, k8s manifests, or a deploy step in CI | DEPLOYMENT.md | How-to |
-| An interface, base class, registry, or plugin folder for adapters, models, tools, or handlers | HOWTO_ADD_<COMPONENT>.md (one per component, maximum 3) | How-to |
+| Evidence found | Extra to propose | Type | Category |
+|---|---|---|---|
+| Dockerfile, compose file, k8s manifests, or a deploy step in CI | DEPLOYMENT.md | How-to | operations |
+| An interface, base class, registry, or plugin folder for adapters, models, tools, or handlers | HOWTO_ADD_<COMPONENT>.md (one per component, maximum 3) | How-to | implementation |
 
-Any other extra needs its own cited evidence. If you cannot cite a path, do not propose it.
+Any other extra needs its own cited evidence. If you cannot cite a path, do not propose it. An extra that is not in this table gets Category `extras`, so in categorized layout it is written to `<docs folder>/extras/`.
 
 
 ---
@@ -586,11 +590,14 @@ Approved: <the user's exact reply at the gate, e.g. "do all Creates + Updates">
 PROVIDER_ADAPTER_SPEC.md -> PLUGIN_INTERFACE_SPEC.md
 
 ## Files
-| # | File | Type | Action | Status |
-|---|------|------|--------|--------|
-| 1 | GLOSSARY.md | Reference | Create | todo |
-| 2 | PROJECT_SPEC.md | Explanation | Create | todo |
+| # | File | Type | Action | Status | Target |
+|---|------|------|--------|--------|--------|
+| 1 | GLOSSARY.md | Reference | Create | todo | docs/GLOSSARY.md |
+| 2 | PROJECT_SPEC.md | Explanation | Create | todo | docs/PROJECT_SPEC.md |
+| 3 | README.md | Explanation | Update | todo | README.md |
 ```
+
+With `layout: categorized` the Target column carries the category folder, for example `docs/api/API_SPEC.md`.
 
 Rules:
 
@@ -599,8 +606,10 @@ Rules:
 - `Root exceptions:` is mandatory and lists managed docs **other than `README.md` and `AGENTS.md`** that already existed at the project root and are being updated in place, comma-separated, or `none`. `README.md` and `AGENTS.md` are always allowed at the root and are never root exceptions. New files are never written to the root except those two.
 - The check script fails when either line is missing, and when `Docs folder:` does not match the `--docs` path.
 - One row for every approved file, in catalog batch order, extras last. Status is `todo`, `done`, or `blocked`.
+- `Target` is the path of the file relative to the repository root, written before generation and never re-derived. `flat`: `<docs folder>/<FILE>.md`, plus `README.md` and `AGENTS.md` at the root and root exceptions at their root path. `categorized`: `<docs folder>/<category>/<FILE>.md` using the Category column in `catalog.md`; `00_DOCS_INDEX.md` stays at `<docs folder>/00_DOCS_INDEX.md`, and `README.md` and `AGENTS.md` stay at the root. An existing file keeps its current path as its Target under either layout, and an alias uses the real alias filename. `_PLAN.md` itself is not a row and always stays at `<docs folder>/_PLAN.md`.
+- The frozen profile's `layout:` line records the layout for the whole plan. A plan written before the Target column existed has no Target cells and is still valid: the check then falls back to the flat rules. With `layout: categorized` a missing Target is an error, because the folder cannot be guessed.
 - After each file is written and self-checked, change its status to `done`. If a file cannot be finished, set `blocked` and say why in the final report.
-- Resume: find `_PLAN.md` in the project's docs-like folders (`docs`, `doc`, `documentation`, `wiki`, `adr`, `rfcs`, `specs`, `design`) or at the repository root. If more than one exists, ask which one. Read the plan and use its `Docs folder:` for every write and check; do not re-derive it. Tell the user "Resuming: <n> done, <m> todo." Skip Steps 1 to 5 and continue at Step 6 with the first `todo` row, using the frozen profile, the root exceptions, and the existing `Approved:` line. The user's earlier approval still holds for the rows in the plan.
+- Resume: find `_PLAN.md` in the project's docs-like folders (`docs`, `doc`, `documentation`, `wiki`, `adr`, `rfcs`, `specs`, `design`) or at the repository root. If more than one exists, ask which one. Read the plan and use its `Docs folder:` for every write and check, and each row's `Target` for the path to write; do not re-derive either of them. Tell the user "Resuming: <n> done, <m> todo." Skip Steps 1 to 5 and continue at Step 6 with the first `todo` row, using the frozen profile, the root exceptions, and the existing `Approved:` line. The user's earlier approval still holds for the rows in the plan.
 - Do not delete an old plan until the user approves a new one.
 
 ## 5. Aliases
@@ -1014,10 +1023,13 @@ Every file has this line directly under the title:
 
 ## 6. Layout
 
-- Every new managed doc except README.md and AGENTS.md lives in `<docs folder>` (the audit's `docs_folder`). Keep the layout flat inside that folder; do not create a folder per type unless the repository already groups docs that way.
+- Every new managed doc except README.md and AGENTS.md lives in `<docs folder>` (the audit's `docs_folder`). The layout inside that folder is `flat` by default: write `<docs folder>/<FILE>.md` and do not create subfolders.
+- `categorized` is opt-in, only when the user asked for topic folders or the docs folder already groups docs that way. Then write `<docs folder>/<category>/<FILE>.md`, using the Category column of `catalog.md`; an extra with no category of its own goes to `extras/`. `00_DOCS_INDEX.md` stays at `<docs folder>/00_DOCS_INDEX.md` in both layouts, and so does `_PLAN.md`.
+- Write each file at the Target recorded in its plan row, and create the category folder when it does not exist. Never invent a category that is not in the catalog, and never regroup files by Diátaxis type instead of by Category.
 - README.md is written at the repository root. AGENTS.md is written at the root when it is created; an existing one is updated in place.
-- Existing files stay where they are and keep their names, even at the repository root.
+- Existing files stay where they are and keep their names, even at the repository root. A categorized run therefore mixes old flat paths with new category folders; that is intended, not a violation. Never move an existing file into a category folder to make the tree look tidy.
 - Links are relative to the file that contains them: README.md links to the index with its real path (for example `docs/00_DOCS_INDEX.md`), and a file inside the docs folder links back to the root README as `../README.md`. A bare `00_DOCS_INDEX.md` in the root README is a broken link even when the name exists elsewhere.
+- In categorized layout the index links include the category folder (`api/API_SPEC.md`), a file inside a category folder links to a sibling category as `../foundation/GLOSSARY.md`, and it links back to the root README as `../../README.md`. Copy markers (`from:`) keep using the bare file name; the check resolves the source by name, so a category folder does not change them.
 - The type lives in each file's header line and in the grouping of the index (00_DOCS_INDEX.md).
 
 
@@ -1243,8 +1255,8 @@ It exits 0 for PASS and 1 for FAIL. Errors must be fixed. Errors under `Outside 
 | 7 | Naming and hygiene | Filenames follow the convention. No TBD, TODO, or `...` placeholders. Code fences are balanced. The index lists every managed doc and every pre-existing doc recorded in the plan. | naming, placeholders, fences, index |
 | 8 | Secrets | No file contains anything that looks like a real credential, token, key, or password (`writing-standards.md` section 10). | secrets |
 | 9 | Grounding | Every cited project path (a backtick-quoted file path with a code or config extension) actually exists in the project, unless the line is tagged `[PLANNED]`, `[PROPOSED]`, or `[UNKNOWN:`. | citations |
-| 10 | Plan file | The plan file has an `Approved:` line, a `Docs folder:` line that matches the folder being checked, and a `Root exceptions:` line (`none` when there are none). When `stack:` has no evidence, it is exactly `UNKNOWN`; placeholder values such as `none found` or `undecided` fail. | plan, approval |
-| 11 | Layout | No managed doc sits at the repository root except `README.md`, `AGENTS.md`, and files listed in the plan's `Root exceptions:`. | layout |
+| 10 | Plan file | The plan file has an `Approved:` line, a `Docs folder:` line that matches the folder being checked, and a `Root exceptions:` line (`none` when there are none). When `stack:` has no evidence, it is exactly `UNKNOWN`; placeholder values such as `none found` or `undecided` fail. `layout:` is `flat` or `categorized`, and a categorized plan has a `Target` on every row. | plan, approval |
+| 11 | Layout | No managed doc sits at the repository root except `README.md`, `AGENTS.md`, and files listed in the plan's `Root exceptions:`. Every `Target` is a path inside the repository, the file exists at that path, and a Create row's Target matches the layout: `<docs folder>/<FILE>.md` when flat, `<docs folder>/<category>/<FILE>.md` when categorized. An Update row keeps the file's existing path. | layout |
 
 Summary (the script prints this; print it by hand if you have no shell):
 
@@ -1266,7 +1278,7 @@ Approval recorded: yes | no
 Overall status: PASS or FAIL
 ```
 
-A run fails (exit 1) when it has any error-level finding: a missing file, a broken reference, a contradiction, a quadrant violation, a duplicate definition, a missing index entry, a fence or placeholder problem, a layout violation (a managed doc at the repository root), a missing or mismatched `Docs folder:` line, a missing `Root exceptions:` line, a placeholder `stack:` value, or a secret. Unverified citations and a missing approval record are warnings — read them, but they do not by themselves fail the run.
+A run fails (exit 1) when it has any error-level finding: a missing file, a broken reference, a contradiction, a quadrant violation, a duplicate definition, a missing index entry, a fence or placeholder problem, a layout violation (a managed doc at the repository root, a Target whose file is missing, or a Create Target that does not match the layout), a missing or mismatched `Docs folder:` line, a missing `Root exceptions:` line, a placeholder `stack:` value, an invalid `layout:` value, a categorized plan row without a Target, or a secret. Unverified citations and a missing approval record are warnings — read them, but they do not by themselves fail the run.
 
 `Scope conflicts` counts structural errors (header, skeleton, placeholder, or fence) in managed files the plan did not approve — typically pre-existing docs skipped by a docs-only run. The script lists them under `Outside approved scope`, but **they still make the run FAIL**: never treat a skipped file as passing. Approve updating those files and rerun, or report the run as FAIL and leave them untouched. This is a scope result, not an alternative PASS.
 

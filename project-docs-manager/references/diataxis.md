@@ -168,8 +168,11 @@ Every file has this line directly under the title:
 
 ## 6. Layout
 
-- Every new managed doc except README.md and AGENTS.md lives in `<docs folder>` (the audit's `docs_folder`). Keep the layout flat inside that folder; do not create a folder per type unless the repository already groups docs that way.
+- Every new managed doc except README.md and AGENTS.md lives in `<docs folder>` (the audit's `docs_folder`). The layout inside that folder is `flat` by default: write `<docs folder>/<FILE>.md` and do not create subfolders.
+- `categorized` is opt-in, only when the user asked for topic folders or the docs folder already groups docs that way. Then write `<docs folder>/<category>/<FILE>.md`, using the Category column of `catalog.md`; an extra with no category of its own goes to `extras/`. `00_DOCS_INDEX.md` stays at `<docs folder>/00_DOCS_INDEX.md` in both layouts, and so does `_PLAN.md`.
+- Write each file at the Target recorded in its plan row, and create the category folder when it does not exist. Never invent a category that is not in the catalog, and never regroup files by Diátaxis type instead of by Category.
 - README.md is written at the repository root. AGENTS.md is written at the root when it is created; an existing one is updated in place.
-- Existing files stay where they are and keep their names, even at the repository root.
+- Existing files stay where they are and keep their names, even at the repository root. A categorized run therefore mixes old flat paths with new category folders; that is intended, not a violation. Never move an existing file into a category folder to make the tree look tidy.
 - Links are relative to the file that contains them: README.md links to the index with its real path (for example `docs/00_DOCS_INDEX.md`), and a file inside the docs folder links back to the root README as `../README.md`. A bare `00_DOCS_INDEX.md` in the root README is a broken link even when the name exists elsewhere.
+- In categorized layout the index links include the category folder (`api/API_SPEC.md`), a file inside a category folder links to a sibling category as `../foundation/GLOSSARY.md`, and it links back to the root README as `../../README.md`. Copy markers (`from:`) keep using the bare file name; the check resolves the source by name, so a category folder does not change them.
 - The type lives in each file's header line and in the grouping of the index (00_DOCS_INDEX.md).

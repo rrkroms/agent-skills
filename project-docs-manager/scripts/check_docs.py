@@ -32,7 +32,7 @@ import argparse
 import json
 import re
 import sys
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 
 TYPE_NAMES = {"tutorial": "Tutorial", "how-to": "How-to",
               "reference": "Reference", "explanation": "Explanation"}
@@ -100,11 +100,14 @@ CATALOG_ROW_RE = re.compile(
     r"^\|\s*\d+\s*\|\s*([A-Z0-9_]+\.md)\s*\|\s*(Tutorial|How-to|Reference|Explanation)\s*\|\s*\d+\s*\|")
 PLAN_ROW_RE = re.compile(
     r"^\|\s*\d+\s*\|\s*([A-Za-z0-9_.\-]+\.md)\s*\|\s*(Tutorial|How-to|Reference|Explanation)\s*\|"
-    r"\s*([A-Za-z]+)\s*\|\s*(todo|done|blocked)\s*\|", re.I)
+    r"\s*([A-Za-z]+)\s*\|\s*(todo|done|blocked)\s*\|"
+    r"(?:\s*([^|]*?)\s*\|)?", re.I)
 ALIAS_RE = re.compile(r"^\s*([A-Za-z0-9_.\-]+\.md)\s*(?:->|→)\s*([A-Za-z0-9_.\-]+\.md)\s*$")
 DOCS_FOLDER_RE = re.compile(r"^Docs folder:\s*(.*?)\s*$", re.I)
 ROOT_EXCEPTIONS_RE = re.compile(r"^Root exceptions:\s*(.*?)\s*$", re.I)
 STACK_RE = re.compile(r"^stack:\s*(.*?)\s*$", re.I)
+LAYOUT_RE = re.compile(r"^layout:\s*(.*?)\s*$", re.I)
+LAYOUT_VALUES = ("flat", "categorized")
 EVIDENCE_SPLIT_RE = re.compile(r"\s+(?:—|–|-)\s*evidence:", re.I)
 EXISTING_DOCS_RE = re.compile(r"^existing_docs:\s*(.*?)\s*$", re.I)
 EXISTING_DOC_PATH_RE = re.compile(r"([A-Za-z0-9_.\-/\\]+\.md)\b")
@@ -219,10 +222,57 @@ def load_catalog(path):
     return catalog
 
 
+CATALOG_CATEGORY_RE = re.compile(
+    r"^\|\s*\d+\s*\|\s*([A-Z0-9_]+\.md)\s*\|\s*(Tutorial|How-to|Reference|Explanation)\s*\|"
+    r"\s*\d+\s*\|\s*([A-Za-z]+)\s*\|")
+
+
+def load_catalog_categories(path):
+    """Return {catalog file: category folder} from the catalog's Category column.
+
+    Empty when the catalog has no Category column, in which case categorized
+    target paths cannot be derived and are not enforced."""
+    categories = {}
+    for line in read_lines(path):
+        match = CATALOG_CATEGORY_RE.match(line)
+        if match:
+            categories[match.group(1)] = match.group(3).lower()
+    return categories
+
+
+def planned_target(row, aliases, categories, docs_folder, layout):
+    """The Target a Create row must have, or None when it cannot be derived."""
+    if not docs_folder:
+        return None
+    name = aliases.get(row["file"], row["file"])
+    if name in ("README.md", "AGENTS.md"):
+        return name
+    docs_folder = docs_folder.strip().strip("`").replace("\\", "/").rstrip("/")
+    if layout != "categorized":
+        return "%s/%s" % (docs_folder, name)
+    if not categories:
+        return None
+    category = categories.get(row["file"], "extras")
+    if category in ("index", "root"):
+        category = ""
+    return "/".join(part for part in (docs_folder, category, name) if part)
+
+
 def empty_plan_meta():
     return {"root_exceptions": [], "has_root_exceptions": False,
             "docs_folder": None, "has_docs_folder": False,
-            "stack": None, "existing_docs": []}
+            "stack": None, "existing_docs": [],
+            "layout": None, "has_layout": False}
+
+
+def norm_target(value):
+    """Normalize a plan Target cell to a repo-root-relative path, or None."""
+    if value is None:
+        return None
+    value = value.strip().strip("`").strip().replace("\\", "/")
+    while value.startswith("./"):
+        value = value[2:]
+    return value or None
 
 
 def load_plan(path):
@@ -231,7 +281,8 @@ def load_plan(path):
         match = PLAN_ROW_RE.match(line)
         if match:
             rows.append({"file": match.group(1), "type": TYPE_NAMES.get(match.group(2).lower()),
-                         "action": match.group(3), "status": match.group(4).lower()})
+                         "action": match.group(3), "status": match.group(4).lower(),
+                         "target": norm_target(match.group(5))})
             continue
         match = ALIAS_RE.match(line)
         if match:
@@ -255,6 +306,13 @@ def load_plan(path):
         match = STACK_RE.match(line)
         if match:
             meta["stack"] = EVIDENCE_SPLIT_RE.split(match.group(1), 1)[0].strip()
+            continue
+        match = LAYOUT_RE.match(line)
+        if match:
+            meta["has_layout"] = True
+            value = EVIDENCE_SPLIT_RE.split(match.group(1), 1)[0].strip().strip("`").lower()
+            if value:
+                meta["layout"] = value
             continue
         match = EXISTING_DOCS_RE.match(line)
         if match:
@@ -353,6 +411,7 @@ def scan(args):
     default_catalog = Path(__file__).resolve().parent.parent / "references" / "catalog.md"
     catalog_path = Path(args.catalog) if args.catalog else default_catalog
     catalog = load_catalog(catalog_path) if catalog_path.is_file() else {}
+    categories = load_catalog_categories(catalog_path) if catalog_path.is_file() else {}
     plan_path = Path(args.plan) if args.plan else docs_dir / "_PLAN.md"
     plan_rows, aliases, plan_meta = (load_plan(plan_path) if plan_path.is_file()
                                      else ([], {}, empty_plan_meta()))
@@ -443,6 +502,42 @@ def scan(args):
                 add("error", "layout", name, 0,
                     "managed doc written at the repository root; expected %s"
                     % (Path(args.docs) / name))
+
+    # 12 targets - the plan's Target column is the authoritative output path
+    layout = plan_meta.get("layout") or "flat"
+    layout_valid = not plan_meta.get("has_layout") or plan_meta.get("layout") in LAYOUT_VALUES
+    if plan_path.is_file():
+        if not layout_valid:
+            add("error", "plan", plan_path.name, 0,
+                "the 'layout:' line says %r; use 'flat' or 'categorized'"
+                % (plan_meta.get("layout") or ""))
+        if layout == "categorized":
+            for row in plan_rows:
+                if not row["target"]:
+                    add("error", "plan", plan_path.name, 0,
+                        "layout is categorized but %s has no Target; record "
+                        "'<docs folder>/<category>/%s' so a resumed run cannot guess the folder"
+                        % (row["file"], aliases.get(row["file"], row["file"])))
+        for row in plan_rows:
+            target = row["target"]
+            if not target:
+                continue
+            if (target.startswith("/") or re.match(r"^[A-Za-z]:", target)
+                    or ".." in PurePosixPath(target).parts):
+                add("error", "layout", row["file"], 0,
+                    "Target %r must be a path inside the repository" % target)
+                continue
+            if not (root / target).is_file():
+                add("error", "layout", row["file"], 0,
+                    "Target %s does not exist; the file must be written at the planned path" % target)
+                continue
+            if layout_valid and row["action"].lower() == "create":
+                want = planned_target(row, aliases, categories,
+                                      plan_meta.get("docs_folder"), layout)
+                if want and target != want:
+                    add("error", "layout", row["file"], 0,
+                        "Target %s does not match the %s layout; expected %s"
+                        % (target, layout, want))
 
     # 1 completeness
     expected = {}

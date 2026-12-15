@@ -27,7 +27,7 @@ Audit first, then generate, then verify. The audit decides which docs this proje
 |---|---|---|
 | This file | Workflow, safety rules, the approval gate | Always keep it in view |
 | `references/audit-procedure.md` | Reading order, project profile, scoring, existing-docs check, report format | Steps 1 to 4 |
-| `references/catalog.md` | The catalog of docs: type, order, trigger, ownership | Steps 2 to 6 |
+| `references/catalog.md` | The catalog of docs: type, order, trigger, ownership, category | Steps 2 to 6 |
 | `references/modes.md` | Presets, fast path, autonomous mode, no-source interview, plan file, aliases | Steps 0, 4, 5 |
 | `references/file-specs.md` | Required content for each doc | Step 6 |
 | `references/diataxis.md` | The four types, purity tests, file skeletons | Step 6 |
@@ -104,7 +104,7 @@ Lock shape:
 
 1. **Capability check.** Can you list and read files in the project? If not, stop and ask the user to paste the file tree (2 levels deep), README.md, the manifest files, and the list of existing docs. Do not guess the project.
 2. **Mode and preset.** Choose them from the table above. If nothing matches, use standard and `full`. Open `references/modes.md` if a preset, the fast mode, or a project without source code applies.
-3. **Resume check.** If the user said "continue" or similar, look for `_PLAN.md` in the project's docs-like folders (`docs`, `doc`, `documentation`, `wiki`, `adr`, `rfcs`, `specs`, `design`) or at the repository root. If more than one exists, ask which one. A plan with `todo` rows resumes without asking: use its `Docs folder:` for every write, then go to Step 6. If the user asked for a new run and an unfinished plan exists, ask one question: "Resume the unfinished plan, or start fresh?" If fresh, keep the old plan until the user approves the new one.
+3. **Resume check.** If the user said "continue" or similar, look for `_PLAN.md` in the project's docs-like folders (`docs`, `doc`, `documentation`, `wiki`, `adr`, `rfcs`, `specs`, `design`) or at the repository root. If more than one exists, ask which one. A plan with `todo` rows resumes without asking: use its `Docs folder:` and each row's `Target` for every write, then go to Step 6. If the user asked for a new run and an unfinished plan exists, ask one question: "Resume the unfinished plan, or start fresh?" If fresh, keep the old plan until the user approves the new one.
 
 ## Step 1 - Analyze the project
 
@@ -170,7 +170,7 @@ Then, in place of Block 6, print `Fast path: <the reasons>. Writing now.` and go
 
 ## Step 5 - Save the plan
 
-Open `references/modes.md` (section 4). Create `<docs folder>/_PLAN.md` (`docs_folder` from the profile; create the folder if it does not exist) with the docs folder, the root exceptions, the frozen profile, the alias map, and one row for each approved file with status `todo`. `Root exceptions` lists approved managed docs other than `README.md` and `AGENTS.md` that already exist at the repository root and will be updated in place; use `none` when there are none. `README.md` and `AGENTS.md` are always allowed at the root and are never root exceptions. This is the only file written before generation. If your context resets later, this file is how you continue. The check fails if `Docs folder:` or `Root exceptions:` is missing, or if `Docs folder:` does not match the `--docs` path.
+Open `references/modes.md` (section 4). Create `<docs folder>/_PLAN.md` (`docs_folder` from the profile; create the folder if it does not exist) with the docs folder, the root exceptions, the frozen profile (including `layout: flat` or `layout: categorized`), the alias map, and one row for each approved file with status `todo` and its `Target`. `Target` is the repository-root-relative path you will write: `<docs folder>/<FILE>.md` in flat layout, `<docs folder>/<category>/<FILE>.md` in categorized layout using the catalog's Category column, the file's current path for an existing file, and `README.md` or `AGENTS.md` at the root. Write it before generation and never re-derive it on resume. `Root exceptions` lists approved managed docs other than `README.md` and `AGENTS.md` that already exist at the repository root and will be updated in place; use `none` when there are none. `README.md` and `AGENTS.md` are always allowed at the root and are never root exceptions. This is the only file written before generation. If your context resets later, this file is how you continue. The check fails if `Docs folder:` or `Root exceptions:` is missing, or if `Docs folder:` does not match the `--docs` path.
 
 ## Step 6 - Generate
 
@@ -178,7 +178,7 @@ Open `references/diataxis.md`, `references/writing-standards.md`, `references/fi
 
 Write the approved files in catalog batch order (the Batch column; extras last in batch 9).
 
-**Output path.** Write every approved file to `<docs folder>/<FILE>.md`, using the folder recorded in the plan. `README.md` and `AGENTS.md` are the only managed docs created at the repository root; update an existing `AGENTS.md` in place. Create `<docs folder>` if it does not exist. Never create another managed doc at the repository root. If an approved managed file other than `README.md` or `AGENTS.md` already exists at the root, leave it there, update it in place, and list it in the plan's `Root exceptions:` line (Step 5).
+**Output path.** Write every approved file at the `Target` in its plan row, creating the folder if it does not exist. Flat layout (the default) is `<docs folder>/<FILE>.md`. Categorized layout is opt-in (`layout: categorized` in the profile): use the Category column in `references/catalog.md` and write `<docs folder>/<category>/<FILE>.md`, with `extras/` for an extra that has no category of its own. `00_DOCS_INDEX.md` and `_PLAN.md` stay at the docs-folder root in both layouts. `README.md` and `AGENTS.md` are the only managed docs created at the repository root; update an existing `AGENTS.md` in place. Never create another managed doc at the repository root, and never move an existing file into a category folder — an existing file keeps its current path as its Target. If an approved managed file other than `README.md` or `AGENTS.md` already exists at the root, leave it there, update it in place, and list it in the plan's `Root exceptions:` line (Step 5).
 
 For each file, one at a time:
 
@@ -186,9 +186,9 @@ For each file, one at a time:
 2. If the file uses a table that another file owns, open the owner and copy the block inside copy markers. Do not retype it.
 3. Write the file with the skeleton for its Diátaxis type. Every claim gets evidence or a tag.
 4. Run the per-file self-check. Fix problems before you go on.
-5. Mark the row `done` in the plan and print one status line with the resolved path: `✓ <docs folder>/<FILE> · type · N lines · UNKNOWN: n · PLANNED: n · PROPOSED: n`.
+5. Mark the row `done` in the plan and print one status line with the resolved path: `✓ <Target> · type · N lines · UNKNOWN: n · PLANNED: n · PROPOSED: n`.
 
-Update means edit in place: keep accurate human-written content, fix what is stale, and add the missing skeleton sections and the header line. Replace means rewrite the whole file. After batch 9 and before the index: sweep GLOSSARY.md (an Update in place) and add every term that appears in two or more files but is missing. Write 00_DOCS_INDEX.md last, and list only files that exist. Write sequentially. Parallel writing is allowed only under the conditions in `references/modes.md` (section 6).
+Update means edit in place: keep accurate human-written content, fix what is stale, and add the missing skeleton sections and the header line. Replace means rewrite the whole file. After batch 9 and before the index: sweep GLOSSARY.md (an Update in place) and add every term that appears in two or more files but is missing. Write 00_DOCS_INDEX.md last, and list only files that exist, linking each one with its real path relative to the index (`api/API_SPEC.md` in categorized layout, `../README.md` for the root README). Write sequentially. Parallel writing is allowed only under the conditions in `references/modes.md` (section 6).
 
 ## Step 7 - Verify
 

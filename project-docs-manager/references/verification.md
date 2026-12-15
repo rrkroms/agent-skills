@@ -48,8 +48,8 @@ It exits 0 for PASS and 1 for FAIL. Errors must be fixed. Errors under `Outside 
 | 7 | Naming and hygiene | Filenames follow the convention. No TBD, TODO, or `...` placeholders. Code fences are balanced. The index lists every managed doc and every pre-existing doc recorded in the plan. | naming, placeholders, fences, index |
 | 8 | Secrets | No file contains anything that looks like a real credential, token, key, or password (`writing-standards.md` section 10). | secrets |
 | 9 | Grounding | Every cited project path (a backtick-quoted file path with a code or config extension) actually exists in the project, unless the line is tagged `[PLANNED]`, `[PROPOSED]`, or `[UNKNOWN:`. | citations |
-| 10 | Plan file | The plan file has an `Approved:` line, a `Docs folder:` line that matches the folder being checked, and a `Root exceptions:` line (`none` when there are none). When `stack:` has no evidence, it is exactly `UNKNOWN`; placeholder values such as `none found` or `undecided` fail. | plan, approval |
-| 11 | Layout | No managed doc sits at the repository root except `README.md`, `AGENTS.md`, and files listed in the plan's `Root exceptions:`. | layout |
+| 10 | Plan file | The plan file has an `Approved:` line, a `Docs folder:` line that matches the folder being checked, and a `Root exceptions:` line (`none` when there are none). When `stack:` has no evidence, it is exactly `UNKNOWN`; placeholder values such as `none found` or `undecided` fail. `layout:` is `flat` or `categorized`, and a categorized plan has a `Target` on every row. | plan, approval |
+| 11 | Layout | No managed doc sits at the repository root except `README.md`, `AGENTS.md`, and files listed in the plan's `Root exceptions:`. Every `Target` is a path inside the repository, the file exists at that path, and a Create row's Target matches the layout: `<docs folder>/<FILE>.md` when flat, `<docs folder>/<category>/<FILE>.md` when categorized. An Update row keeps the file's existing path. | layout |
 
 Summary (the script prints this; print it by hand if you have no shell):
 
@@ -71,7 +71,7 @@ Approval recorded: yes | no
 Overall status: PASS or FAIL
 ```
 
-A run fails (exit 1) when it has any error-level finding: a missing file, a broken reference, a contradiction, a quadrant violation, a duplicate definition, a missing index entry, a fence or placeholder problem, a layout violation (a managed doc at the repository root), a missing or mismatched `Docs folder:` line, a missing `Root exceptions:` line, a placeholder `stack:` value, or a secret. Unverified citations and a missing approval record are warnings — read them, but they do not by themselves fail the run.
+A run fails (exit 1) when it has any error-level finding: a missing file, a broken reference, a contradiction, a quadrant violation, a duplicate definition, a missing index entry, a fence or placeholder problem, a layout violation (a managed doc at the repository root, a Target whose file is missing, or a Create Target that does not match the layout), a missing or mismatched `Docs folder:` line, a missing `Root exceptions:` line, a placeholder `stack:` value, an invalid `layout:` value, a categorized plan row without a Target, or a secret. Unverified citations and a missing approval record are warnings — read them, but they do not by themselves fail the run.
 
 `Scope conflicts` counts structural errors (header, skeleton, placeholder, or fence) in managed files the plan did not approve — typically pre-existing docs skipped by a docs-only run. The script lists them under `Outside approved scope`, but **they still make the run FAIL**: never treat a skipped file as passing. Approve updating those files and rerun, or report the run as FAIL and leave them untouched. This is a scope result, not an alternative PASS.
 

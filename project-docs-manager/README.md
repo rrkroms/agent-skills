@@ -30,9 +30,13 @@ The **fast path** skips the approval stop only when all four are true: you named
 
 ## Output layout
 
-Generated docs are written to `<docs folder>/`: the project's existing `docs`, `doc`, or `documentation` folder, or `docs/` when there is none. `README.md` and `AGENTS.md` stay at the repository root. The layout inside that folder is flat by default; an existing categorized tree is left as it is, and no existing file is moved.
+Generated docs are written to `<docs folder>/`: the project's existing `docs`, `doc`, or `documentation` folder, or `docs/` when there is none. `README.md` and `AGENTS.md` stay at the repository root. The layout inside that folder is flat by default; no existing file is moved.
 
-Links are relative to the file that contains them, so the root README points to `docs/00_DOCS_INDEX.md` and the index points back to `../README.md`. `check_docs.py` reports a layout error if a managed doc appears at the repository root, except for `README.md`, `AGENTS.md`, and other pre-existing root docs listed in the plan's `Root exceptions:` line. The plan file records `Docs folder:` and `Root exceptions:`; the scan fails if either line is missing or if `Docs folder:` does not match `--docs`.
+Categorized layout is opt-in: ask for topic folders, or use a docs folder that already groups docs that way, and the profile records `layout: categorized`. Each new file then goes to `<docs folder>/<category>/<FILE>.md` using the Category column in `references/catalog.md` (`foundation`, `architecture`, `api`, `lifecycle`, `workflows`, `infrastructure`, `operations`, `implementation`, plus `extras/` for extras). `00_DOCS_INDEX.md` and `_PLAN.md` stay at the docs-folder root, and existing files keep their current path, so a categorized run can mix old flat files with new category folders.
+
+The plan records the layout in its frozen profile and a `Target` per approved row, relative to the repository root. A resumed run writes to those targets instead of re-deriving paths, and a categorized plan row without a Target is an error.
+
+Links are relative to the file that contains them, so the root README points to `docs/00_DOCS_INDEX.md` and the index points back to `../README.md`; in categorized layout the index links include the category folder, for example `api/API_SPEC.md`. `check_docs.py` reports a layout error if a managed doc appears at the repository root, except for `README.md`, `AGENTS.md`, and other pre-existing root docs listed in the plan's `Root exceptions:` line. It also fails when a Target escapes the repository, when the file is not at its Target, or when a Create Target does not match the layout. The plan file records `Docs folder:` and `Root exceptions:`; the scan fails if either line is missing or if `Docs folder:` does not match `--docs`.
 
 ## Presets
 
