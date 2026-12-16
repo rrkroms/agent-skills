@@ -1,0 +1,27 @@
+{
+  "schema": 1,
+  "extensions": [
+    {
+      "id": "commit-messages",
+      "version": "1.0.0",
+      "description": "Draft the commit message with a subject, a body, and mandatory Tests and Verification evidence.",
+      "source": "https://github.com/rrkroms/agent-skills.git",
+      "path": "skill-extensions/commit-messages",
+      "ref": "9bb1340ac65557a17cb0ed795f4b75a684ea1b85",
+      "files": [
+        "EXTENSION.md"
+      ]
+    },
+    {
+      "id": "semver-versioning",
+      "version": "0.1.0",
+      "description": "Apply Semantic Versioning 2.0.0 to independently versioned components.",
+      "source": "https://github.com/rrkroms/agent-skills.git",
+      "path": "skill-extensions/semver-versioning",
+      "ref": "efd75c2d7ce56baabfda8f6aab988e549214c838",
+      "files": [
+        "EXTENSION.md"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,70 @@
+{
+  "schema": 1,
+  "components": [
+    {
+      "id": "ai-contex-md-generator",
+      "type": "prompt",
+      "version": "0.1.0",
+      "path": "prompts/ai-contex-md-generator",
+      "entrypoint": "PROMPT.md",
+      "tag": "prompt/ai-contex-md-generator/v0.1.0"
+    },
+    {
+      "id": "commit-messages",
+      "type": "extension",
+      "version": "1.0.0",
+      "path": "skill-extensions/commit-messages",
+      "entrypoint": "EXTENSION.md",
+      "tag": "extension/commit-messages/v1.0.0"
+    },
+    {
+      "id": "docs-audit-prompt",
+      "type": "prompt",
+      "version": "0.1.0",
+      "path": "prompts/docs-audit-prompt",
+      "entrypoint": "PROMPT.md",
+      "tag": "prompt/docs-audit-prompt/v0.1.0"
+    },
+    {
+      "id": "project-ai-agent-setup-prompt",
+      "type": "prompt",
+      "version": "0.1.0",
+      "path": "prompts/project-ai-agent-setup-prompt",
+      "entrypoint": "PROMPT.md",
+      "tag": "prompt/project-ai-agent-setup-prompt/v0.1.0"
+    },
+    {
+      "id": "project-aware-model-recommender",
+      "type": "skill",
+      "version": "0.1.0",
+      "path": "project-aware-model-recommender",
+      "entrypoint": "SKILL.md",
+      "tag": "skill/project-aware-model-recommender/v0.1.0"
+    },
+    {
+      "id": "project-docs-manager",
+      "type": "skill",
+      "version": "0.3.0",
+      "path": "project-docs-manager",
+      "entrypoint": "SKILL.md",
+      "tag": "skill/project-docs-manager/v0.3.0"
+    },
+    {
+      "id": "roadmap-generator",
+      "type": "prompt",
+      "version": "0.1.0",
+      "path": "prompts/roadmap-generator",
+      "entrypoint": "PROMPT.md",
+      "tag": "prompt/roadmap-generator/v0.1.0"
+    },
+    {
+      "id": "semver-versioning",
+      "type": "extension",
+      "version": "0.1.0",
+      "path": "skill-extensions/semver-versioning",
+      "entrypoint": "EXTENSION.md",
+      "tag": "extension/semver-versioning/v0.1.0"
+    }
+  ],
+  "legacy": []
+}

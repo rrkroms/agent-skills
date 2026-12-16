@@ -1,0 +1,126 @@
+{
+  "schema_version": 1,
+  "policy": "Only these reviewed provider endpoints can receive an inference probe. Additions require a code review of the hostname and API protocol. Never populate base_url from scraped catalogue content.",
+  "providers": {
+    "openrouter": {
+      "name": "OpenRouter",
+      "source_name_aliases": [
+        "OpenRouter"
+      ],
+      "base_url": "https://openrouter.ai/api/v1",
+      "chat_completions_url": "https://openrouter.ai/api/v1/chat/completions",
+      "models_url": "https://openrouter.ai/api/v1/models",
+      "key_env": "OPENROUTER_API_KEY",
+      "protocol": "openai-chat-completions",
+      "opencode_package": "@opencode/ai/providers/openai-compatible",
+      "docs": "https://openrouter.ai/docs",
+      "key_docs": "https://openrouter.ai/keys"
+    },
+    "nvidia": {
+      "name": "NVIDIA NIM",
+      "source_name_aliases": [
+        "NVIDIA",
+        "NVIDIA NIM"
+      ],
+      "base_url": "https://integrate.api.nvidia.com/v1",
+      "chat_completions_url": "https://integrate.api.nvidia.com/v1/chat/completions",
+      "models_url": null,
+      "key_env": "NVIDIA_API_KEY",
+      "protocol": "openai-chat-completions",
+      "opencode_package": "@opencode/ai/providers/openai-compatible",
+      "docs": "https://docs.api.nvidia.com/nim/reference/llm-apis",
+      "key_docs": "https://build.nvidia.com/explore/discover"
+    },
+    "google-gemini": {
+      "name": "Google Gemini Developer API",
+      "source_name_aliases": [
+        "Google",
+        "google",
+        "Google AI Studio",
+        "Google Gemini",
+        "Google DeepMind"
+      ],
+      "base_url": "https://generativelanguage.googleapis.com/v1beta/openai",
+      "chat_completions_url": "https://generativelanguage.googleapis.com/v1beta/openai/chat/completions",
+      "models_url": null,
+      "key_env": "GEMINI_API_KEY",
+      "protocol": "openai-chat-completions",
+      "opencode_package": "@opencode/ai/providers/openai-compatible",
+      "docs": "https://ai.google.dev/gemini-api/docs/openai",
+      "key_docs": "https://aistudio.google.com/apikey"
+    },
+    "groq": {
+      "name": "Groq",
+      "source_name_aliases": [
+        "Groq"
+      ],
+      "base_url": "https://api.groq.com/openai/v1",
+      "chat_completions_url": "https://api.groq.com/openai/v1/chat/completions",
+      "models_url": "https://api.groq.com/openai/v1/models",
+      "key_env": "GROQ_API_KEY",
+      "protocol": "openai-chat-completions",
+      "opencode_package": "@opencode/ai/providers/openai-compatible",
+      "docs": "https://console.groq.com/docs/openai",
+      "key_docs": "https://console.groq.com/keys"
+    },
+    "cerebras": {
+      "name": "Cerebras Inference",
+      "source_name_aliases": [
+        "Cerebras"
+      ],
+      "base_url": "https://api.cerebras.ai/v1",
+      "chat_completions_url": "https://api.cerebras.ai/v1/chat/completions",
+      "models_url": "https://api.cerebras.ai/v1/models",
+      "key_env": "CEREBRAS_API_KEY",
+      "protocol": "openai-chat-completions",
+      "opencode_package": "@opencode/ai/providers/openai-compatible",
+      "docs": "https://inference-docs.cerebras.ai/",
+      "key_docs": "https://inference-docs.cerebras.ai/console/api-keys"
+    },
+    "sambanova": {
+      "name": "SambaNova Cloud",
+      "source_name_aliases": [
+        "SambaNova Cloud",
+        "SambaNova"
+      ],
+      "base_url": "https://api.sambanova.ai/v1",
+      "chat_completions_url": "https://api.sambanova.ai/v1/chat/completions",
+      "models_url": "https://api.sambanova.ai/v1/models",
+      "key_env": "SAMBANOVA_API_KEY",
+      "protocol": "openai-chat-completions",
+      "opencode_package": "@opencode/ai/providers/openai-compatible",
+      "docs": "https://docs.sambanova.ai/",
+      "key_docs": "https://cloud.sambanova.ai/"
+    },
+    "zai": {
+      "name": "Z.AI",
+      "source_name_aliases": [
+        "Z.AI (Zhipu GLM)",
+        "Z.AI",
+        "Zhipu AI"
+      ],
+      "base_url": "https://api.z.ai/api/paas/v4",
+      "chat_completions_url": "https://api.z.ai/api/paas/v4/chat/completions",
+      "models_url": null,
+      "key_env": "ZAI_API_KEY",
+      "protocol": "openai-chat-completions",
+      "opencode_package": "@opencode/ai/providers/openai-compatible",
+      "docs": "https://docs.z.ai/",
+      "key_docs": "https://z.ai/manage-apikey/apikey-list"
+    },
+    "cohere": {
+      "name": "Cohere Compatibility API",
+      "source_name_aliases": [
+        "Cohere"
+      ],
+      "base_url": "https://api.cohere.ai/compatibility/v1",
+      "chat_completions_url": "https://api.cohere.ai/compatibility/v1/chat/completions",
+      "models_url": null,
+      "key_env": "COHERE_API_KEY",
+      "protocol": "openai-chat-completions",
+      "opencode_package": "@opencode/ai/providers/openai-compatible",
+      "docs": "https://docs.cohere.com/",
+      "key_docs": "https://dashboard.cohere.com/api-keys"
+    }
+  }
+}
