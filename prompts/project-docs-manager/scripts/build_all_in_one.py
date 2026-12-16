@@ -44,7 +44,7 @@ Skill name: {name}
 
 def main(argv=None):
     parser = argparse.ArgumentParser(description="Build the all-in-one edition of the skill.")
-    parser.add_argument("--skill-dir", default=str(Path(__file__).resolve().parent.parent))
+    parser.add_argument("--skill-dir", default=None)
     parser.add_argument("--out")
     args = parser.parse_args(argv)
 
