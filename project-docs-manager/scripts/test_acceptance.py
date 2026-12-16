@@ -25,9 +25,14 @@ class AcceptanceHarnessTest(unittest.TestCase):
             ignore=shutil.ignore_patterns("__pycache__", "*.pyc"))
         prompt_artifact = parent / "prompts" / "project-docs-manager" / "PROMPT.md"
         prompt_artifact.parent.mkdir(parents=True, exist_ok=True)
+        prompt_builder_source = (COMPONENT.parent / "prompts" / "project-docs-manager" /
+                                 "scripts" / "build_all_in_one.py")
+        prompt_builder = parent / "prompts" / "project-docs-manager" / "scripts" / "build_all_in_one.py"
+        prompt_builder.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy2(prompt_builder_source, prompt_builder)
         subprocess.run(
-            [sys.executable, str(COMPONENT / "scripts" / "build_all_in_one.py"),
-             "--skill-dir", str(COMPONENT), "--out", str(prompt_artifact)],
+            [sys.executable, str(prompt_builder),
+             "--skill-dir", str(component), "--out", str(prompt_artifact)],
             check=True, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
         return component
 
@@ -98,6 +103,9 @@ class AcceptanceHarnessTest(unittest.TestCase):
             prompt_artifact = component.parent / "prompts" / "project-docs-manager" / "PROMPT.md"
             if prompt_artifact.exists():
                 prompt_artifact.unlink()
+            prompt_builder = component.parent / "prompts" / "project-docs-manager" / "scripts" / "build_all_in_one.py"
+            if prompt_builder.exists():
+                prompt_builder.unlink()
             for artifact in component.glob("*.ALL-IN-ONE.md"):
                 artifact.unlink()
             (component / "SKILL.md").write_text(
