@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""build_all_in_one.py - build the single-file edition of the skill.
+"""build_all_in_one.py - build the prompt-only edition of the skill.
 
 For agents and models that cannot load a skill folder. The output holds SKILL.md
 followed by every file in references/, so nothing has to be opened separately.
@@ -11,8 +11,8 @@ Usage:
     python3 build_all_in_one.py [--skill-dir DIR] [--out FILE]
 
 Defaults: --skill-dir is the folder above this script (the skill folder);
---out is <skill-dir>/project-docs-manager.ALL-IN-ONE.md — inside the skill
-folder, so the whole thing can be copied or zipped as one unit.
+--out is <repo>/prompts/project-docs-manager/PROMPT.md, inside the dedicated
+prompt component rather than inside the skill source directory.
 """
 
 import argparse
@@ -50,7 +50,7 @@ def main(argv=None):
     args = parser.parse_args(argv)
 
     skill_dir = Path(args.skill_dir).resolve()
-    out = Path(args.out) if args.out else skill_dir / "project-docs-manager.ALL-IN-ONE.md"
+    out = Path(args.out) if args.out else skill_dir.parent / "prompts" / "project-docs-manager" / "PROMPT.md"
     skill_md = skill_dir / "SKILL.md"
     ref_dir = skill_dir / "references"
     if not skill_md.is_file() or not ref_dir.is_dir():
@@ -89,6 +89,7 @@ def main(argv=None):
     result = "\n".join(parts).rstrip("\n") + "\n"
     # Use the platform newline so a rebuild in the same checkout is byte-identical:
     # Windows gets CRLF, POSIX gets LF. Git still stores the normalized LF blob.
+    out.parent.mkdir(parents=True, exist_ok=True)
     with open(out, "w", encoding="utf-8") as handle:
         handle.write(result)
     print("wrote %s (%d lines)" % (out, result.count("\n")))
