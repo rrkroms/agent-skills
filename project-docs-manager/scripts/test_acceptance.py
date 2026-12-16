@@ -67,7 +67,7 @@ class AcceptanceHarnessTest(unittest.TestCase):
         with tempfile.TemporaryDirectory(prefix="acceptance-builder-default-") as temporary:
             root = Path(temporary)
             prompt_artifact = root / "prompts" / "project-docs-manager" / "PROMPT.md"
-            prompt_builder = (root / "prompts" / "project-docs-manager" /
+            prompt_builder = (COMPONENT.parent / "prompts" / "project-docs-manager" /
                               "scripts" / "build_all_in_one.py")
             process = subprocess.run(
                 [sys.executable, str(prompt_builder), "--out", str(prompt_artifact)],
