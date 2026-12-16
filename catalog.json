@@ -50,6 +50,14 @@
       "tag": "skill/project-docs-manager/v0.3.0"
     },
     {
+      "id": "project-docs-manager-prompt",
+      "type": "prompt",
+      "version": "0.3.0",
+      "path": "prompts/project-docs-manager",
+      "entrypoint": "PROMPT.md",
+      "tag": "prompt/project-docs-manager-prompt/v0.3.0"
+    },
+    {
       "id": "roadmap-generator",
       "type": "prompt",
       "version": "0.1.0",

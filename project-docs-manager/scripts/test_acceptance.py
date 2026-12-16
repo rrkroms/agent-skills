@@ -23,6 +23,17 @@ class AcceptanceHarnessTest(unittest.TestCase):
         shutil.copytree(
             COMPONENT, component,
             ignore=shutil.ignore_patterns("__pycache__", "*.pyc"))
+        prompt_artifact = parent / "prompts" / "project-docs-manager" / "PROMPT.md"
+        prompt_artifact.parent.mkdir(parents=True, exist_ok=True)
+        prompt_builder_source = (COMPONENT.parent / "prompts" / "project-docs-manager" /
+                                 "scripts" / "build_all_in_one.py")
+        prompt_builder = parent / "prompts" / "project-docs-manager" / "scripts" / "build_all_in_one.py"
+        prompt_builder.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy2(prompt_builder_source, prompt_builder)
+        subprocess.run(
+            [sys.executable, str(prompt_builder),
+             "--skill-dir", str(component), "--out", str(prompt_artifact)],
+            check=True, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
         return component
 
     def results_by_id(self, results):
@@ -51,6 +62,19 @@ class AcceptanceHarnessTest(unittest.TestCase):
             self.assertEqual(unit["details"]["counts"]["tests_run"], 45)
             self.assertEqual(acceptance.tree_snapshot(component), before)
             self.assertFalse(acceptance.path_is_inside(report_path, component))
+
+    def test_prompt_builder_default_source_path(self):
+        with tempfile.TemporaryDirectory(prefix="acceptance-builder-default-") as temporary:
+            root = Path(temporary)
+            prompt_artifact = root / "prompts" / "project-docs-manager" / "PROMPT.md"
+            prompt_builder = (COMPONENT.parent / "prompts" / "project-docs-manager" /
+                              "scripts" / "build_all_in_one.py")
+            process = subprocess.run(
+                [sys.executable, str(prompt_builder), "--out", str(prompt_artifact)],
+                stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+                universal_newlines=True, encoding="utf-8", errors="replace", timeout=30)
+            self.assertEqual(process.returncode, 0, process.stdout + process.stderr)
+            self.assertTrue(prompt_artifact.is_file())
 
     def test_missing_entrypoint_fails(self):
         with tempfile.TemporaryDirectory(prefix="acceptance-self-test-") as temporary:
@@ -89,6 +113,12 @@ class AcceptanceHarnessTest(unittest.TestCase):
             component = self.copy_component(Path(temporary))
             shutil.rmtree(component / "scripts")
             shutil.rmtree(component / "references")
+            prompt_artifact = component.parent / "prompts" / "project-docs-manager" / "PROMPT.md"
+            if prompt_artifact.exists():
+                prompt_artifact.unlink()
+            prompt_builder = component.parent / "prompts" / "project-docs-manager" / "scripts" / "build_all_in_one.py"
+            if prompt_builder.exists():
+                prompt_builder.unlink()
             for artifact in component.glob("*.ALL-IN-ONE.md"):
                 artifact.unlink()
             (component / "SKILL.md").write_text(

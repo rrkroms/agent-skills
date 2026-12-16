@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""build_all_in_one.py - build the single-file edition of the skill.
+"""build_all_in_one.py - build the prompt-only edition of the skill.
 
 For agents and models that cannot load a skill folder. The output holds SKILL.md
 followed by every file in references/, so nothing has to be opened separately.
@@ -10,9 +10,8 @@ byte-identical.
 Usage:
     python3 build_all_in_one.py [--skill-dir DIR] [--out FILE]
 
-Defaults: --skill-dir is the folder above this script (the skill folder);
---out is <skill-dir>/project-docs-manager.ALL-IN-ONE.md — inside the skill
-folder, so the whole thing can be copied or zipped as one unit.
+Defaults: --skill-dir is the project-docs-manager folder in the integrated
+repository; --out is PROMPT.md in this prompt component.
 """
 
 import argparse
@@ -45,12 +44,13 @@ Skill name: {name}
 
 def main(argv=None):
     parser = argparse.ArgumentParser(description="Build the all-in-one edition of the skill.")
-    parser.add_argument("--skill-dir", default=str(Path(__file__).resolve().parent.parent))
+    parser.add_argument("--skill-dir", default=None)
     parser.add_argument("--out")
     args = parser.parse_args(argv)
 
-    skill_dir = Path(args.skill_dir).resolve()
-    out = Path(args.out) if args.out else skill_dir / "project-docs-manager.ALL-IN-ONE.md"
+    skill_dir = (Path(args.skill_dir).resolve() if args.skill_dir else
+                 Path(__file__).resolve().parents[3] / "project-docs-manager")
+    out = Path(args.out) if args.out else Path(__file__).resolve().parent.parent / "PROMPT.md"
     skill_md = skill_dir / "SKILL.md"
     ref_dir = skill_dir / "references"
     if not skill_md.is_file() or not ref_dir.is_dir():
@@ -89,6 +89,7 @@ def main(argv=None):
     result = "\n".join(parts).rstrip("\n") + "\n"
     # Use the platform newline so a rebuild in the same checkout is byte-identical:
     # Windows gets CRLF, POSIX gets LF. Git still stores the normalized LF blob.
+    out.parent.mkdir(parents=True, exist_ok=True)
     with open(out, "w", encoding="utf-8") as handle:
         handle.write(result)
     print("wrote %s (%d lines)" % (out, result.count("\n")))
