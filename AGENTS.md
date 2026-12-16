@@ -6,7 +6,7 @@ These rules apply to every human and AI coding agent working in this repository.
 
 - Read this file before changing repository content.
 - Read `docs/RELEASING.md` before changing a version, changelog, release tag, or package.
-- For every feature/bug-to-version task, follow `plan/agent-feature-release-workflow.md`. After PR validation, request one combined **merge-and-release approval** before merging, tagging, pushing, or publishing. Never self-approve a release.
+- For every feature/bug-to-version task, follow `docs/AGENT_RELEASE_WORKFLOW.md`. After PR validation, request one combined **merge-and-release approval** before merging, tagging, pushing, or publishing. Never self-approve a release.
 - Keep operational rules in `AGENTS.md`, the applicable `SKILL.md`, or focused docs. README files are explanatory documentation, not workflow-rule files.
 - Do not rely on conversation memory. These repository files are the persistent instructions for every new session.
 
@@ -35,7 +35,7 @@ These rules apply to every human and AI coding agent working in this repository.
 - Never merge `master` or another component branch into a dedicated component or infrastructure branch to update it. Instead, create an integration branch from current `master` and merge the dedicated branch into that integration branch; this preserves component ownership while keeping PRs up to date.
 - Shared release infrastructure belongs on the dedicated `component-infrastructure` branch: `.github/`, `scripts/`, `schemas/`, `docs/RELEASING.md`, `.gitignore`, and `legacy-components.json`. It is not owned by an individual component.
 - `catalog.json` is generated integration metadata, not component-owned source data. Generate it in the integrated tree after the component and infrastructure branches merge, never by hand, then run the complete validation suite before the final approval.
-- Private/review files (`AGENTS.md`, `CLAUDE.md`, `GEMINI.md`, and `plan/`) belong only in their separate orphan storage, not on component branches or `master`.
+- Private/review files (`AGENTS.md`, `CLAUDE.md`, `GEMINI.md`, `plan/`, and `docs/AGENT_RELEASE_WORKFLOW.md`) belong only in their separate orphan storage, not on component branches or `master`. `plan/` is temporary planning material only; permanent runbooks live at explicit permanent paths.
 - Small dedicated component changes may be made directly on their component branch; do not create an extra feature branch automatically.
 - All future `master` changes must go through a pull request with the `validate` check passing. Direct pushes to `master` are blocked; push the component or integration branch and open a reviewed PR instead.
 - Use `--no-ff` for component integration merges so the graph retains a visible two-parent branch link. Do not fast-forward unless the user explicitly requests it for that merge.

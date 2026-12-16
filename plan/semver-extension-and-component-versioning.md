@@ -599,7 +599,7 @@ As of 2026-12-15:
 
 ## 13. Agent feature/bug-to-release approval model
 
-The approved operating model is documented in `plan/agent-feature-release-workflow.md`.
+The approved operating model is documented in `docs/AGENT_RELEASE_WORKFLOW.md`.
 
 - The agent implements and tests a requested feature/fix on the owning component's dedicated branch, proposes SemVer from the public contract, updates manifests/changelogs, validates packages, and opens a PR.
 - Git mutations require the applicable explicit approval; a feature/bug request alone is not release authorization.

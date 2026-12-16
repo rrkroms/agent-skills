@@ -17,7 +17,7 @@ If these files are not present in the session's worktree, the user or DevKit mus
 
 ```powershell
 git show origin/governance:AGENTS.md
-git show origin/governance:plan/agent-feature-release-workflow.md
+git show origin/governance:docs/AGENT_RELEASE_WORKFLOW.md
 ```
 
 ## 2. Responsibilities
