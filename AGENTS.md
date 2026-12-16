@@ -31,6 +31,7 @@ These rules apply to every human and AI coding agent working in this repository.
 ## Branches and integration
 
 - Every skill, prompt, agent, and extension belongs on its own dedicated component branch containing only that component's data. Work and test there first, and merge into `master` only after tests and approval pass.
+- Never merge `master` or another component branch into a dedicated component or infrastructure branch to update it. Instead, create an integration branch from current `master` and merge the dedicated branch into that integration branch; this preserves component ownership while keeping PRs up to date.
 - Shared release infrastructure belongs on the dedicated `component-infrastructure` branch: `.github/`, `scripts/`, `schemas/`, `docs/RELEASING.md`, `.gitignore`, and `legacy-components.json`. It is not owned by an individual component.
 - `catalog.json` is generated integration metadata, not component-owned source data. Generate it in the integrated tree after the component and infrastructure branches merge, never by hand, then run the complete validation suite before the final approval.
 - Private/review files (`AGENTS.md`, `CLAUDE.md`, `GEMINI.md`, and `plan/`) belong only in their separate orphan storage, not on component branches or `master`.

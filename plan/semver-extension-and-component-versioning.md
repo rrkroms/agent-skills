@@ -572,12 +572,14 @@ The implementation review resolved the initial decisions as follows:
 
 As of 2026-12-15:
 
-- `master` is integrated and pushed at `a901be538cbb710bd9fa29756da9ff730f2d5c71` after PR #1 merged with a two-parent merge commit.
+- `master` is integrated and pushed at `9d54ec4d7acb05f119489cc54795d567bd84a7bb` after PR #2 merged with a two-parent merge commit.
 - The first component validation workflow passed at `e08e290`: <https://github.com/rrkroms/agent-skills/actions/runs/49604201299>. Post-merge validation also passed at `a901be5`: <https://github.com/rrkroms/agent-skills/actions/runs/49626931936>.
+- PR #2 upgraded both workflows to `actions/checkout@v7` and `actions/setup-python@v7`, which officially use Node 24. Its merged validation run passed with no annotations: <https://github.com/rrkroms/agent-skills/actions/runs/49713670169>.
+- GitHub's update-branch merge temporarily brought component paths into `component-infrastructure`; cleanup commit `5305ef1` restored the exact infrastructure-only tree without reset or force-push. The governance rule now forbids merging `master` into dedicated component branches and requires a dedicated integration branch instead.
 - `project-aware-model-recommender` is committed at `a5ddb44f8723113b2942c3dc95635dbeeb468da8` with 101 tests passing.
 - `skill-extensions` is committed at `45742d23ade0b67322f0f27b69ca717e3497b2a9` with its existing extension payload unchanged.
 - `prompts` is committed at `5cfd036933cb0a2e8de7c98030953dc87079612a` with four 100% content-preserving prompt moves and initial `0.1.0` manifests.
-- `component-infrastructure` is committed at `9fa7e064ec0918e0f679dda51ad6d2d76b03e421` with 32 isolated utility tests passing.
+- `component-infrastructure` includes the original tooling through `9fa7e06`, the Node 24 update through `0ac9434`, and ownership-restoring cleanup at `5305ef1`; 32 isolated utility tests pass after cleanup.
 - The integrated catalog contains seven versioned components and keeps `project-docs-manager` explicitly legacy pending stronger acceptance evidence.
 - Every component integration into `master` used a deliberate two-parent `--no-ff` merge and preserved unrelated paths.
 - `AGENTS.md`, `CLAUDE.md`, `GEMINI.md`, and `plan/` belong only in separate orphan storage. Component metadata belongs on its related component branch, never in that orphan storage.
