@@ -23,6 +23,12 @@ class AcceptanceHarnessTest(unittest.TestCase):
         shutil.copytree(
             COMPONENT, component,
             ignore=shutil.ignore_patterns("__pycache__", "*.pyc"))
+        prompt_artifact = parent / "prompts" / "project-docs-manager" / "PROMPT.md"
+        prompt_artifact.parent.mkdir(parents=True, exist_ok=True)
+        subprocess.run(
+            [sys.executable, str(COMPONENT / "scripts" / "build_all_in_one.py"),
+             "--skill-dir", str(COMPONENT), "--out", str(prompt_artifact)],
+            check=True, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
         return component
 
     def results_by_id(self, results):
@@ -89,6 +95,9 @@ class AcceptanceHarnessTest(unittest.TestCase):
             component = self.copy_component(Path(temporary))
             shutil.rmtree(component / "scripts")
             shutil.rmtree(component / "references")
+            prompt_artifact = component.parent / "prompts" / "project-docs-manager" / "PROMPT.md"
+            if prompt_artifact.exists():
+                prompt_artifact.unlink()
             for artifact in component.glob("*.ALL-IN-ONE.md"):
                 artifact.unlink()
             (component / "SKILL.md").write_text(

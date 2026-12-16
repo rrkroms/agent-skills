@@ -255,7 +255,9 @@ def check_all_in_one(component, workspace):
     process = execute(
         [sys.executable, builder, "--skill-dir", component, "--out", output],
         workspace, component, workspace)
-    artifacts = sorted(component.glob("*.ALL-IN-ONE.md"))
+    prompt_artifact = component.parent / "prompts" / "project-docs-manager" / "PROMPT.md"
+    artifacts = ([prompt_artifact] if prompt_artifact.is_file() else
+                 sorted(component.glob("*.ALL-IN-ONE.md")))
     details = {
         "builder": "scripts/build_all_in_one.py",
         "builder_returncode": process["returncode"],
