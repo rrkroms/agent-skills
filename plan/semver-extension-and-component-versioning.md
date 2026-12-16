@@ -596,3 +596,15 @@ As of 2026-12-15:
 - Tag-creation ruleset `29607987` restricts component tag creation to the repository owner; tag-immutability ruleset `29607989` prevents component tag updates/deletion with no bypass actors.
 - Immutable GitHub Releases are enabled and verified through the official REST API.
 - Version-targeted installation is deferred for a future decision; no installer or installation registry is authorized now.
+
+## 13. Agent feature/bug-to-release approval model
+
+The approved operating model is documented in `plan/agent-feature-release-workflow.md`.
+
+- The agent implements and tests a requested feature/fix on the owning component's dedicated branch, proposes SemVer from the public contract, updates manifests/changelogs, validates packages, and opens a PR.
+- Git mutations require the applicable explicit approval; a feature/bug request alone is not release authorization.
+- After PR validation, the agent requests **one combined merge-and-release approval** containing the component, PR, source commit, version bump, tag, checks, package dry-run, and out-of-scope status.
+- Approval authorizes only the exact reviewed PR merge, annotated tag creation/push, and CI-built immutable release.
+- The agent must never self-approve, bypass PR requirements, use administrator merge privileges, move tags, replace releases, or hide failed/unavailable evidence.
+- MAJOR bumps, unclear versions, failed checks, expanded scope, settings changes, history rewriting, existing tags/releases, and post-tag CI failures are mandatory stop-and-ask conditions.
+- Every new session must receive `AGENTS.md` and this runbook directly or through DevKit/session setup; their presence in the orphan branch alone does not guarantee automatic discovery.

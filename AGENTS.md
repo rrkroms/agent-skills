@@ -6,6 +6,7 @@ These rules apply to every human and AI coding agent working in this repository.
 
 - Read this file before changing repository content.
 - Read `docs/RELEASING.md` before changing a version, changelog, release tag, or package.
+- For every feature/bug-to-version task, follow `plan/agent-feature-release-workflow.md`. After PR validation, request one combined **merge-and-release approval** before merging, tagging, pushing, or publishing. Never self-approve a release.
 - Keep operational rules in `AGENTS.md`, the applicable `SKILL.md`, or focused docs. README files are explanatory documentation, not workflow-rule files.
 - Do not rely on conversation memory. These repository files are the persistent instructions for every new session.
 
