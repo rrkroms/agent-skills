@@ -2,6 +2,10 @@
 
 This generated prompt edition follows `project-docs-manager` versions. It does not have an independent version history. `PROMPT.md` is generated from the corresponding skill commit and must not be edited by hand.
 
+## Unreleased
+
+- Moved `build_all_in_one.py` into this prompt component and added a build guide in `README.md`.
+
 ## 0.3.0
 
 - Moved the prompt-only edition out of the skill directory and into this dedicated prompt component.
