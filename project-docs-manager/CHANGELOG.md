@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-- Moved the generated prompt-only edition out of the skill directory into `prompts/project-docs-manager/PROMPT.md`; the prompt component now mirrors the main skill's version history.
+- Moved the generated prompt-only edition and `build_all_in_one.py` out of the skill directory into `prompts/project-docs-manager/`; the prompt component now mirrors the main skill's version history.
 - Updated the builder, documentation, acceptance checks, and CI to use the prompt component path.
 - Added a deterministic historical acceptance harness covering 15 release-eligibility checks.
 - Evaluated all 18 proposed historical milestones; only `8b031c8`, `93f7342`, and `53a34d0` passed every applicable check.

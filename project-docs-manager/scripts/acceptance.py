@@ -245,7 +245,9 @@ def check_skill(component):
 
 
 def check_all_in_one(component, workspace):
-    builder = component / "scripts" / "build_all_in_one.py"
+    prompt_builder = component.parent / "prompts" / "project-docs-manager" / "scripts" / "build_all_in_one.py"
+    builder = (prompt_builder if prompt_builder.is_file() else
+               component / "scripts" / "build_all_in_one.py")
     if not builder.is_file():
         return check_result(
             "all_in_one.consistency", NOT_VERIFIED, False,

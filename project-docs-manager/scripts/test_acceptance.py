@@ -25,9 +25,11 @@ class AcceptanceHarnessTest(unittest.TestCase):
             ignore=shutil.ignore_patterns("__pycache__", "*.pyc"))
         prompt_artifact = parent / "prompts" / "project-docs-manager" / "PROMPT.md"
         prompt_artifact.parent.mkdir(parents=True, exist_ok=True)
+        prompt_builder = (component.parent / "prompts" / "project-docs-manager" /
+                          "scripts" / "build_all_in_one.py")
         subprocess.run(
-            [sys.executable, str(COMPONENT / "scripts" / "build_all_in_one.py"),
-             "--skill-dir", str(COMPONENT), "--out", str(prompt_artifact)],
+            [sys.executable, str(prompt_builder),
+             "--skill-dir", str(component), "--out", str(prompt_artifact)],
             check=True, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
         return component
 

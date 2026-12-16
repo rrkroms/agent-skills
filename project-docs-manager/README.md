@@ -75,7 +75,7 @@ repo root
 │   └── scripts/
 │       ├── check_docs.py        the consistency scan
 │       ├── test_check_docs.py   tests for the layout and link checks
-│       └── build_all_in_one.py  builds the prompt-only edition
+│       └── acceptance.py      historical acceptance harness
 ├── prompts/
 │   └── project-docs-manager/
 │       ├── PROMPT.md            generated prompt-only edition — do not edit by hand
@@ -89,7 +89,7 @@ repo root
 ## Install
 
 - **Agents that load skill folders:** copy the `project-docs-manager/` folder into the agent's skills directory (for Claude Code: `.claude/skills/` in a project, or `~/.claude/skills/` for all projects).
-- **Agents and models without skill support:** put `prompts/project-docs-manager/PROMPT.md` into the agent's instructions or rules file, or make it read that file at the start of a run.
+- **Agents and models without skill support:** put `prompts/project-docs-manager/PROMPT.md` into the agent's instructions or rules file, or make it read that file at the start of a run. Build and regeneration instructions are in `prompts/project-docs-manager/README.md`.
 
 Copy only `project-docs-manager/`. The `skill-extensions/` folder at the repo root is the extension source, not part of the install; an extension is fetched only when the user asks for it.
 
@@ -104,6 +104,6 @@ python3 scripts/check_docs.py --docs docs --plan docs/_PLAN.md
 python3 scripts/build_all_in_one.py
 ```
 
-`check_docs.py` exits 0 for PASS and 1 for FAIL. Structural errors in managed files the plan did not approve appear under `Outside approved scope` and in the `Scope conflicts` count, but they still fail the run; approve those files and rerun, or report FAIL. In the first command, `docs` stands for the `<docs folder>` chosen in the audit (for example `documentation`); replace both paths with that folder. Run `build_all_in_one.py` after you edit `SKILL.md` or anything in `references/`, so the prompt-only edition never drifts. In the integrated repository it writes `prompts/project-docs-manager/PROMPT.md` inside the dedicated prompt component — don't edit that output by hand.
+`check_docs.py` exits 0 for PASS and 1 for FAIL. Structural errors in managed files the plan did not approve appear under `Outside approved scope` and in the `Scope conflicts` count, but they still fail the run; approve those files and rerun, or report FAIL. In the first command, `docs` stands for the `<docs folder>` chosen in the audit (for example `documentation`); replace both paths with that folder. For prompt-only build and regeneration instructions, see `prompts/project-docs-manager/README.md`.
 
 The tests use the standard library only: `python3 -m unittest discover -s scripts -p "test_*.py"` from this folder.
