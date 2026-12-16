@@ -79,6 +79,7 @@ The agent must never approve its own release.
 4. If the public contract or correct bump is unclear, stop and ask.
 5. MAJOR always requires a separate explicit version-policy approval.
 6. Update `component.json`, any `VERSION` file, and `CHANGELOG.md` consistently. Never modify an already published version's contents.
+7. For `prompts/project-docs-manager/`, generate `PROMPT.md` from the same skill commit and mirror the main skill's version and history exactly. The `project-docs-manager-prompt` ID exists only to avoid a collision; never assign it an independent version.
 
 ### Step 4 — Verify implementation
 
@@ -95,7 +96,7 @@ Run each affected component's tests from its own directory. For `project-docs-ma
 python scripts/acceptance.py --component-dir . --json <outside-report-path>
 ```
 
-Validate generated artifacts and perform a local package dry-run where applicable. Never hide a failure or describe unavailable evidence as passing.
+Validate generated artifacts and perform a local package dry-run where applicable. After changing `project-docs-manager/SKILL.md` or `references/`, regenerate the prompt edition with `python prompts/project-docs-manager/scripts/build_all_in_one.py` and follow `prompts/project-docs-manager/README.md`. Never hide a failure or describe unavailable evidence as passing.
 
 ### Step 5 — Request implementation approval
 

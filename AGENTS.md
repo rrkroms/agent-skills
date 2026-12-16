@@ -18,6 +18,7 @@ These rules apply to every human and AI coding agent working in this repository.
 - Root `catalog.json` is generated. Do not edit it by hand. Update component or legacy metadata, then run `python scripts/validate_components.py --write-catalog`.
 - Consumer extension catalogs, including `project-docs-manager/extensions/index.json`, are the canonical registries for their available extensions. Register a new extension in the applicable catalog without adding extension-specific lists to `SKILL.md` or README files.
 - Do not modify or bump unrelated components.
+- `prompts/project-docs-manager/` owns the generated `PROMPT.md`, its builder `scripts/build_all_in_one.py`, and the build guide in `README.md`, all on the `prompts` branch. The main skill keeps only skill source and verification tools. Its ID `project-docs-manager-prompt` only avoids an ID collision; its version and history must exactly mirror the main skill, and it must never receive an independent version.
 
 ## Versions and releases
 
