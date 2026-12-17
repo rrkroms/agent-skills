@@ -229,10 +229,9 @@ Do not put a `v` prefix in the manifest version. The `v` belongs to the Git-tag 
 ```text
 skill/<id>/v<version>
 agent/<id>/v<version>
+prompt/<id>/v<version>
 extension/<id>/v<version>
 ```
-
-Prompt components are metadata-only and are never tagged or packaged.
 
 A tag points to a repository commit; its scoped name identifies the component release.
 The tag's type, ID, and version must match the component metadata. Never move, reuse, or
