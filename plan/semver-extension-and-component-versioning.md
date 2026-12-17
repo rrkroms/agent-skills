@@ -573,7 +573,7 @@ The implementation review resolved the initial decisions as follows:
 
 As of 2026-12-15:
 
-- `master` is integrated and pushed at `89d24ccec7a8531ec714b793e7440a215c4c7f32` after PR #5 merged with a two-parent merge commit.
+- `master` is integrated and pushed at `42577d73c27adfbe1c2fcc28590c0bc8d1a4760a` after PR #6 merged with a two-parent merge commit.
 - The first component validation workflow passed at `e08e290`: <https://github.com/rrkroms/agent-skills/actions/runs/49604201299>. Post-merge validation also passed at `a901be5`: <https://github.com/rrkroms/agent-skills/actions/runs/49626931936>.
 - PR #2 upgraded both workflows to `actions/checkout@v7` and `actions/setup-python@v7`, which officially use Node 24. Its merged validation run passed with no annotations: <https://github.com/rrkroms/agent-skills/actions/runs/49713670169>.
 - PR #3's post-merge validation passed with no annotations: <https://github.com/rrkroms/agent-skills/actions/runs/49868063110>.
@@ -581,6 +581,7 @@ As of 2026-12-15:
 - GitHub's update-branch merge temporarily brought component paths into `component-infrastructure`; cleanup commit `5305ef1` restored the exact infrastructure-only tree without reset or force-push. The governance rule now forbids merging `master` into dedicated component branches and requires a dedicated integration branch instead.
 - `prompts/project-docs-manager/` now owns the generated `PROMPT.md`, `scripts/build_all_in_one.py`, and a build guide in `README.md`; the main skill retains only its source and verification tools. The prompt component's version mirrors the main skill. PR #3 merged at `99be1bb175450411d9870afa1f94c3779f9d68c9`, with the default builder source-path fix, 51 component tests passing, and 15/15 acceptance checks passing.
 - PR #5 at `89d24ccec7a8531ec714b793e7440a215c4c7f32` made prompt components metadata-only: prompt tags are null, prompt packaging is rejected even by component ID, and the `prompt/**` workflow trigger is removed. Both linked components are `0.3.1`; SemVer extension and its consumer pin remain at `0.1.0`, with no `0.2.0` change retained.
+- PR #6 at `42577d73c27adfbe1c2fcc28590c0bc8d1a4760a` moved both skills under `skills/`, removed `prompts/` from `master` while preserving prompt components on the dedicated `prompts` branch, and regenerated the catalog with four non-prompt components and zero legacy assets.
 - `project-aware-model-recommender` is committed at `a5ddb44f8723113b2942c3dc95635dbeeb468da8` with 101 tests passing.
 - `skill-extensions` is committed at `45742d23ade0b67322f0f27b69ca717e3497b2a9` with its existing extension payload unchanged.
 - `prompts` is committed at `5cfd036933cb0a2e8de7c98030953dc87079612a` with four 100% content-preserving prompt moves and initial `0.1.0` manifests.
