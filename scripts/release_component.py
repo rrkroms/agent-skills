@@ -307,6 +307,8 @@ def package_component(
     record = dict(
         _record_for_tag(catalog, tag) if tag is not None else _record_for_component(catalog, component)  # type: ignore[arg-type]
     )
+    if record["type"] == "prompt":
+        raise ReleaseError("prompt components are metadata-only and cannot be packaged")
     # Paths are taken from the reviewed catalog only. Source validation above has
     # proved that this record and its current manifest agree exactly.
     component_dir = root.joinpath(*PurePosixPath(record["path"]).parts)

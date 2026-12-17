@@ -686,7 +686,8 @@ class ValidationTests(ComponentRepositoryTestCase):
         ]
         catalog = validator.generate_catalog(components)
         self.assertEqual(["a-first", "z-last"], [item["id"] for item in catalog["components"]])
-        self.assertEqual("prompt/a-first/v2.0.0", catalog["components"][0]["tag"])
+        self.assertIsNone(catalog["components"][0]["tag"])
+        self.assertEqual("skill/z-last/v1.0.0", catalog["components"][1]["tag"])
         self.assertEqual([], catalog["legacy"])
 
     def test_schemas_are_valid_json_with_closed_object_shapes(self) -> None:

@@ -89,8 +89,9 @@ Tag convention:
 ```text
 skill/<id>/v<version>
 agent/<id>/v<version>
-prompt/<id>/v<version>
 extension/<id>/v<version>
+
+Prompt components are metadata-only. They are never tagged, packaged, or published as GitHub Releases.
 ```
 
 The semantic version in `component.json` does not include `v`. The tag must match the manifest type, ID, and version exactly.
@@ -156,7 +157,7 @@ Configure and verify these controls before calling enforcement complete:
 - Protect `master` against deletion and force pushes.
 - Require the `validate` status check from `.github/workflows/validate.yml` before merging into `master`.
 - Restrict component-tag creation to authorized maintainers or the release process.
-- Prevent component-tag updates and deletion for `skill/**`, `agent/**`, `prompt/**`, and `extension/**`.
+- Prevent component-tag updates and deletion for `skill/**`, `agent/**`, and `extension/**`. Prompt components have no release tags and therefore need no tag rulesets.
 - Enable GitHub release immutability; the workflow creates a draft, uploads all assets, and only then publishes the release.
 - Keep workflow permissions at the minimum required: read for validation and contents-write only for publishing releases.
 - Require a human-approved release tag or reviewed manual dispatch; never allow a model to self-approve a release.

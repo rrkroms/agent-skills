@@ -853,8 +853,13 @@ def generate_catalog(
             "version": record["version"],
             "path": record["path"],
             "entrypoint": record["entrypoint"],
-            "tag": record.get(
-                "tag", f"{record['type']}/{record['id']}/v{record['version']}"
+            # Prompt components are metadata-only and are never tagged or packaged.
+            "tag": (
+                None
+                if record["type"] == "prompt"
+                else record.get(
+                    "tag", f"{record['type']}/{record['id']}/v{record['version']}"
+                )
             ),
         }
         for record in components
