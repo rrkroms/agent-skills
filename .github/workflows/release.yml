@@ -55,6 +55,14 @@ jobs:
         run: python -m unittest discover -s scripts -p "test_*.py"
         working-directory: skills/project-docs-manager
 
+      - name: Verify project-docs-manager generated edition
+        working-directory: skills/project-docs-manager
+        env:
+          REBUILT: ${{ runner.temp }}/project-docs-manager.ALL-IN-ONE.md
+        run: |
+          python ../../prompts/project-docs-manager/scripts/build_all_in_one.py --out "$REBUILT"
+          python -c "import os; from pathlib import Path; assert Path('../../prompts/project-docs-manager/PROMPT.md').read_bytes() == Path(os.environ['REBUILT']).read_bytes(), 'generated all-in-one file is stale'"
+
       - name: Test project-aware-model-recommender
         run: python -m unittest discover -s tests -p "test_*.py"
         working-directory: skills/project-aware-model-recommender
