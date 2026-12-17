@@ -129,7 +129,7 @@ Read `policies/security.md` before enabling network access. The Python gateway i
 
 ## Installation
 
-This skill follows the cross-agent Agent Skills convention. Copy this folder into the target agent's skill directory:
+In this repository, the component source lives at `skills/project-aware-model-recommender/`. The paths below are harness installation locations, not the repository's source directory. This skill follows the cross-agent Agent Skills convention. Copy this folder into the target agent's skill directory:
 
 - Personal/global: `~/.agents/skills/project-aware-model-recommender/`
 - Project: `<project>/.agents/skills/project-aware-model-recommender/`
