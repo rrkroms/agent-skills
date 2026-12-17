@@ -312,9 +312,11 @@ def discover_conventional_assets(repo_root: Path) -> list[str]:
             if not directory.is_symlink() and directory.is_dir():
                 add_entrypoint(directory, entrypoint)
 
-    # Skills live one directory below the repository root. The other component
-    # kinds use an explicit collection directory and one directory per asset.
+    # Skills live either one directory below the repository root or below the
+    # conventional skills/ directory. Other component kinds use an explicit
+    # collection directory and one directory per asset.
     add_component_directories(root, "SKILL.md")
+    add_component_directories(root / "skills", "SKILL.md")
     add_component_directories(root / "skill-extensions", "EXTENSION.md")
     add_component_directories(root / "agents", "AGENT.md")
 

@@ -387,6 +387,7 @@ class ValidationTests(ComponentRepositoryTestCase):
     def test_unregistered_conventional_assets_are_reported(self) -> None:
         assets = (
             "unregistered-skill/SKILL.md",
+            "skills/unregistered-skill/SKILL.md",
             "skill-extensions/unregistered-extension/EXTENSION.md",
             "agents/unregistered-agent/AGENT.md",
             "prompts/unregistered-flat.md",
