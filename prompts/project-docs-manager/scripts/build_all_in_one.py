@@ -49,7 +49,7 @@ def main(argv=None):
     args = parser.parse_args(argv)
 
     skill_dir = (Path(args.skill_dir).resolve() if args.skill_dir else
-                 Path(__file__).resolve().parents[3] / "project-docs-manager")
+                 Path(__file__).resolve().parents[3] / "skills" / "project-docs-manager")
     out = Path(args.out) if args.out else Path(__file__).resolve().parent.parent / "PROMPT.md"
     skill_md = skill_dir / "SKILL.md"
     ref_dir = skill_dir / "references"
