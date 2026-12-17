@@ -155,6 +155,8 @@ Do not merge or tag before this approval. A request for a feature/fix and versio
 
 ### Step 8 — Merge and tag after approval
 
+Use `<id> v<version>` for GitHub Release titles rather than the full scoped tag. For example, `project-docs-manager v0.3.1`.
+
 1. Merge the validated PR with a merge commit and verify its parents.
 2. Verify post-merge validation on `master`.
 3. Create the approved annotated tag at the exact approved commit.

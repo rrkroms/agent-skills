@@ -25,6 +25,7 @@ These rules apply to every human and AI coding agent working in this repository.
 - Version independently consumable components independently using Semantic Versioning 2.0.0 and `skill-extensions/semver-versioning/EXTENSION.md`.
 - Compare a release candidate with its previous release and apply one appropriate bump per component per release, not one bump per commit.
 - Never move, reuse, or delete a published tag or mutate a released artifact.
+- Use `<id> v<version>` for GitHub Release titles; do not use the full component-scoped tag as the release title.
 - Use only component-scoped tags: `skill/<id>/v<version>`, `agent/<id>/v<version>`, or `extension/<id>/v<version>`. Prompt components are metadata-only and must never be tagged, packaged, or published as GitHub Releases.
 - Build packages through `scripts/release_component.py`; never assemble a release archive by copying unrelated repository files.
 - A version-targeted installation mechanism is deferred. Do not add an installer or assign installation responsibility to another tool without an explicit user decision.
