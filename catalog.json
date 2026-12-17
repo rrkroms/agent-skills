@@ -7,7 +7,7 @@
       "version": "0.1.0",
       "path": "prompts/ai-contex-md-generator",
       "entrypoint": "PROMPT.md",
-      "tag": "prompt/ai-contex-md-generator/v0.1.0"
+      "tag": null
     },
     {
       "id": "commit-messages",
@@ -23,7 +23,7 @@
       "version": "0.1.0",
       "path": "prompts/docs-audit-prompt",
       "entrypoint": "PROMPT.md",
-      "tag": "prompt/docs-audit-prompt/v0.1.0"
+      "tag": null
     },
     {
       "id": "project-ai-agent-setup-prompt",
@@ -31,7 +31,7 @@
       "version": "0.1.0",
       "path": "prompts/project-ai-agent-setup-prompt",
       "entrypoint": "PROMPT.md",
-      "tag": "prompt/project-ai-agent-setup-prompt/v0.1.0"
+      "tag": null
     },
     {
       "id": "project-aware-model-recommender",
@@ -44,18 +44,18 @@
     {
       "id": "project-docs-manager",
       "type": "skill",
-      "version": "0.3.0",
+      "version": "0.3.1",
       "path": "project-docs-manager",
       "entrypoint": "SKILL.md",
-      "tag": "skill/project-docs-manager/v0.3.0"
+      "tag": "skill/project-docs-manager/v0.3.1"
     },
     {
       "id": "project-docs-manager-prompt",
       "type": "prompt",
-      "version": "0.3.0",
+      "version": "0.3.1",
       "path": "prompts/project-docs-manager",
       "entrypoint": "PROMPT.md",
-      "tag": "prompt/project-docs-manager-prompt/v0.3.0"
+      "tag": null
     },
     {
       "id": "roadmap-generator",
@@ -63,7 +63,7 @@
       "version": "0.1.0",
       "path": "prompts/roadmap-generator",
       "entrypoint": "PROMPT.md",
-      "tag": "prompt/roadmap-generator/v0.1.0"
+      "tag": null
     },
     {
       "id": "semver-versioning",
