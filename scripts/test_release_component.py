@@ -94,6 +94,16 @@ class ReleaseRepositoryTestCase(unittest.TestCase):
 
 
 class ReleaseTests(ReleaseRepositoryTestCase):
+    def test_prompt_components_are_metadata_only_and_cannot_be_packaged(self) -> None:
+        manifest_path = self.root / "components/demo/component.json"
+        manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+        manifest["type"] = "prompt"
+        manifest_path.write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")
+        self.regenerate_catalog()
+        result = self.run_release("package", "--component", "demo", "--output-dir", str(self.root / "out"))
+        self.assertNotEqual(0, result.returncode)
+        self.assertIn("prompt components are metadata-only and cannot be packaged", result.stderr)
+
     def test_verify_tag_accepts_optional_ref_prefix_and_rejects_mismatch(self) -> None:
         verified = self.run_release("verify-tag", "--tag", "refs/tags/skill/demo/v1.2.3")
         self.assertEqual(0, verified.returncode, verified.stderr)

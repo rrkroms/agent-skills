@@ -5,7 +5,6 @@ on:
     tags:
       - 'skill/**'
       - 'agent/**'
-      - 'prompt/**'
       - 'extension/**'
   workflow_dispatch:
     inputs:
