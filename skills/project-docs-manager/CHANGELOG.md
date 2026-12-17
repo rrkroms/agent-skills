@@ -3,6 +3,7 @@
 ## 0.3.1
 
 - Applied a backward-compatible packaging cleanup: moved the generated prompt-only edition and `build_all_in_one.py` out of the skill directory into `prompts/project-docs-manager/`; the prompt component now mirrors the main skill's version history.
+- Moved the skill component under `skills/project-docs-manager/` to match the repository's standard layout.
 - Made prompt components metadata-only, so no prompt packages or prompt GitHub Releases are produced.
 - Updated the builder, documentation, acceptance checks, and CI to use the prompt component path.
 - Added a deterministic historical acceptance harness covering 15 release-eligibility checks.

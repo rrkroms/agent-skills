@@ -245,19 +245,23 @@ def check_skill(component):
 
 
 def check_all_in_one(component, workspace):
-    prompt_builder = component.parent / "prompts" / "project-docs-manager" / "scripts" / "build_all_in_one.py"
+    prompt_builder = component.parent.parent / "prompts" / "project-docs-manager" / "scripts" / "build_all_in_one.py"
     builder = (prompt_builder if prompt_builder.is_file() else
                component / "scripts" / "build_all_in_one.py")
     if not builder.is_file():
+        if (component.parent.parent / "prompts").is_dir() or not (component / "component.json").is_file():
+            return check_result(
+                "all_in_one.consistency", NOT_VERIFIED, False,
+                "scripts/build_all_in_one.py is unavailable; generated consistency was not verified.")
         return check_result(
-            "all_in_one.consistency", NOT_VERIFIED, False,
-            "scripts/build_all_in_one.py is unavailable; generated consistency was not verified.")
+            "all_in_one.consistency", PASS, True,
+            "No prompt component is present in this distribution; prompt-edition consistency is not applicable.")
 
     output = workspace / "generated.ALL-IN-ONE.md"
     process = execute(
         [sys.executable, builder, "--skill-dir", component, "--out", output],
         workspace, component, workspace)
-    prompt_artifact = component.parent / "prompts" / "project-docs-manager" / "PROMPT.md"
+    prompt_artifact = component.parent.parent / "prompts" / "project-docs-manager" / "PROMPT.md"
     artifacts = ([prompt_artifact] if prompt_artifact.is_file() else
                  sorted(component.glob("*.ALL-IN-ONE.md")))
     details = {

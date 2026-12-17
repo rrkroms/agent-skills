@@ -58,7 +58,7 @@ To use one, check the lock. If absent, offer to add it, fetch the listed files a
 
 ```text
 repo root
-├── project-docs-manager/        copy this folder to install the skill
+├── skills/project-docs-manager/  copy this folder to install the skill
 │   ├── SKILL.md                 workflow, safety rules, the approval gate
 │   ├── README.md                this file
 │   ├── references/
@@ -76,11 +76,6 @@ repo root
 │       ├── check_docs.py        the consistency scan
 │       ├── test_check_docs.py   tests for the layout and link checks
 │       └── acceptance.py      historical acceptance harness
-├── prompts/
-│   └── project-docs-manager/
-│       ├── PROMPT.md            generated prompt-only edition — do not edit by hand
-│       ├── component.json       prompt component metadata
-│       └── CHANGELOG.md         prompt-edition history mirroring the skill
 └── skill-extensions/            extension content; not copied with the skill
     └── commit-messages/
         └── EXTENSION.md         commit-message rules, fetched on demand
@@ -88,8 +83,8 @@ repo root
 
 ## Install
 
-- **Agents that load skill folders:** copy the `project-docs-manager/` folder into the agent's skills directory (for Claude Code: `.claude/skills/` in a project, or `~/.claude/skills/` for all projects).
-- **Agents and models without skill support:** put `prompts/project-docs-manager/PROMPT.md` into the agent's instructions or rules file, or make it read that file at the start of a run. Build and regeneration instructions are in `prompts/project-docs-manager/README.md`.
+- **Agents that load skill folders:** copy the `skills/project-docs-manager/` folder into the agent's skills directory (for Claude Code: `.claude/skills/` in a project, or `~/.claude/skills/` for all projects).
+- **Agents and models without skill support:** put `prompts/project-docs-manager/PROMPT.md` from the dedicated `prompts` branch into the agent's instructions or rules file, or make it read that file at the start of a run. Build and regeneration instructions are in `prompts/project-docs-manager/README.md`.
 
 Copy only `project-docs-manager/`. The `skill-extensions/` folder at the repo root is the extension source, not part of the install; an extension is fetched only when the user asks for it.
 
@@ -101,9 +96,8 @@ The scripts and tests need Python 3.8 or newer and no other packages. Use whiche
 
 ```text
 python3 scripts/check_docs.py --docs docs --plan docs/_PLAN.md
-python3 scripts/build_all_in_one.py
 ```
 
-`check_docs.py` exits 0 for PASS and 1 for FAIL. Structural errors in managed files the plan did not approve appear under `Outside approved scope` and in the `Scope conflicts` count, but they still fail the run; approve those files and rerun, or report FAIL. In the first command, `docs` stands for the `<docs folder>` chosen in the audit (for example `documentation`); replace both paths with that folder. For prompt-only build and regeneration instructions, see `prompts/project-docs-manager/README.md`.
+`check_docs.py` exits 0 for PASS and 1 for FAIL. Structural errors in managed files the plan did not approve appear under `Outside approved scope` and in the `Scope conflicts` count, but they still fail the run; approve those files and rerun, or report FAIL. In the first command, `docs` stands for the `<docs folder>` chosen in the audit (for example `documentation`); replace both paths with that folder. For prompt-only build and regeneration instructions, see `prompts/project-docs-manager/README.md` on the dedicated `prompts` branch.
 
 The tests use the standard library only: `python3 -m unittest discover -s scripts -p "test_*.py"` from this folder.
