@@ -2,6 +2,11 @@
 
 This generated prompt edition follows `project-docs-manager` versions. It does not have an independent version history. `PROMPT.md` is generated from the corresponding skill commit and must not be edited by hand.
 
+## 0.3.1
+
+- Mirrored the main skill's backward-compatible packaging cleanup at version `0.3.1`.
+- Made this prompt component metadata-only: it has no release tag, package, or GitHub Release.
+
 ## 0.3.0
 
 - Moved the prompt-only edition out of the skill directory and into this dedicated prompt component.
