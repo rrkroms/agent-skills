@@ -1,7 +1,0 @@
-{
-  "schema": 1,
-  "id": "project-docs-manager-prompt",
-  "type": "prompt",
-  "version": "0.3.1",
-  "entrypoint": "PROMPT.md"
-}

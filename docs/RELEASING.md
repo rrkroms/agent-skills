@@ -69,11 +69,11 @@ Run from the repository root:
 python scripts/validate_components.py
 python -m unittest discover -s scripts -p "test_*.py"
 
-Push-Location project-docs-manager
+Push-Location skills/project-docs-manager
 python -m unittest discover -s scripts -p "test_*.py"
 Pop-Location
 
-Push-Location project-aware-model-recommender
+Push-Location skills/project-aware-model-recommender
 python -m unittest discover -s tests -p "test_*.py"
 Pop-Location
 ```
