@@ -3,6 +3,7 @@
 - **Status:** approved operating model.
 - **Purpose:** let an agent implement a feature or fix and carry it through validation, PR, tag, and release without self-approving a release.
 - **Installation mechanism:** unchanged and deferred for a future decision.
+- **Prompt components:** metadata-only. Never create prompt-scoped tags, prompt packages, or prompt GitHub Releases.
 
 ## 1. Required session instructions
 
