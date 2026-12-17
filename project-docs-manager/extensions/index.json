@@ -14,11 +14,11 @@
     },
     {
       "id": "semver-versioning",
-      "version": "0.1.0",
+      "version": "0.2.0",
       "description": "Apply Semantic Versioning 2.0.0 to independently versioned components.",
       "source": "https://github.com/rrkroms/agent-skills.git",
       "path": "skill-extensions/semver-versioning",
-      "ref": "efd75c2d7ce56baabfda8f6aab988e549214c838",
+      "ref": "fb94b731188166e6cd14a5d2c50ddecdd3cb82a0",
       "files": [
         "EXTENSION.md"
       ]
