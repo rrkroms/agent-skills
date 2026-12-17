@@ -148,6 +148,8 @@ git push origin extension/semver-versioning/v0.1.0
 
 The release workflow requires an annotated Git tag, confirms that its dereferenced commit equals the clean tagged checkout, and fails if the tag and metadata disagree, the package is invalid, or the GitHub Release already exists. A manual `workflow_dispatch` requires an explicit existing tag name and checks out that tag before packaging.
 
+GitHub Release titles use `<id> v<version>` (for example, `project-docs-manager v0.3.1`), not the full component-scoped tag.
+
 ## 7. Required GitHub enforcement
 
 Repository settings are external to Git and must be changed only with explicit administrative approval.
