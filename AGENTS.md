@@ -67,7 +67,7 @@ python -m unittest discover -s tests -p "test_*.py"
 Pop-Location
 ```
 
-Regenerate generated artifacts through their existing build scripts. Report every check honestly, including pre-existing failures, and never claim an unrun check passed.
+Regenerate generated artifacts through their existing build scripts. Report every check honestly, including pre-existing failures, and never claim an unrun check passed. Keep tests scoped to the component's public contract; do not add builder-specific or title-specific regressions that do not enforce it.
 
 ## Security
 
