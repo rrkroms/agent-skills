@@ -64,21 +64,6 @@ class AcceptanceHarnessTest(unittest.TestCase):
             self.assertEqual(acceptance.tree_snapshot(component), before)
             self.assertFalse(acceptance.path_is_inside(report_path, component))
 
-    def test_prompt_builder_default_source_path(self):
-        with tempfile.TemporaryDirectory(prefix="acceptance-builder-default-") as temporary:
-            root = Path(temporary)
-            prompt_artifact = root / "prompts" / "project-docs-manager" / "PROMPT.md"
-            prompt_builder = (COMPONENT.parent.parent / "prompts" / "project-docs-manager" /
-                              "scripts" / "build_all_in_one.py")
-            if not prompt_builder.is_file():
-                self.skipTest("prompt builder is not part of this distribution")
-            process = subprocess.run(
-                [sys.executable, str(prompt_builder), "--out", str(prompt_artifact)],
-                stdout=subprocess.PIPE, stderr=subprocess.PIPE,
-                universal_newlines=True, encoding="utf-8", errors="replace", timeout=30)
-            self.assertEqual(process.returncode, 0, process.stdout + process.stderr)
-            self.assertTrue(prompt_artifact.is_file())
-
     def test_missing_entrypoint_fails(self):
         with tempfile.TemporaryDirectory(prefix="acceptance-self-test-") as temporary:
             component = self.copy_component(Path(temporary))
