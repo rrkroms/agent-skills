@@ -76,6 +76,7 @@ jobs:
           CHECKSUM: ${{ steps.package.outputs.checksum }}
           NOTES: ${{ steps.package.outputs.notes }}
           PRERELEASE: ${{ steps.package.outputs.prerelease }}
+          RELEASE_TITLE: ${{ steps.package.outputs.component }} v${{ steps.package.outputs.version }}
         shell: bash
         run: |
           set -euo pipefail
@@ -87,6 +88,6 @@ jobs:
           if [[ "$PRERELEASE" == "true" ]]; then
             flags+=(--prerelease)
           fi
-          gh release create "$TAG_NAME" --draft --title "$TAG_NAME" --notes-file "$NOTES" "${flags[@]}"
+          gh release create "$TAG_NAME" --draft --title "$RELEASE_TITLE" --notes-file "$NOTES" "${flags[@]}"
           gh release upload "$TAG_NAME" "$ARCHIVE" "$CHECKSUM"
           gh release edit "$TAG_NAME" --draft=false
