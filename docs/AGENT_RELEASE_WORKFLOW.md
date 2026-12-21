@@ -97,7 +97,7 @@ Run each affected component's tests from its own directory. For `project-docs-ma
 python scripts/acceptance.py --component-dir . --json <outside-report-path>
 ```
 
-Validate generated artifacts and perform a local package dry-run where applicable. After changing `skills/project-docs-manager/SKILL.md` or `skills/project-docs-manager/references/`, regenerate the prompt edition with `python prompts/project-docs-manager/scripts/build_all_in_one.py` and follow `prompts/project-docs-manager/README.md`. Never hide a failure or describe unavailable evidence as passing.
+Validate generated artifacts and perform a local package dry-run where applicable. After changing `skills/project-docs-manager/SKILL.md` or `skills/project-docs-manager/references/`, regenerate the prompt edition with `python prompts/project-docs-manager/scripts/build_all_in_one.py` and follow `prompts/project-docs-manager/README.md`. Keep regression tests scoped to the component's public contract; do not add builder-specific or title-specific tests that do not enforce it. Never hide a failure or describe unavailable evidence as passing.
 
 ### Step 5 — Request implementation approval
 
