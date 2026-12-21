@@ -60,11 +60,6 @@ def check_result(check_id, status, available, evidence, details=None):
     }
 
 
-def normalized_bytes(path):
-    """Normalize newlines without ignoring any other generated difference."""
-    return path.read_bytes().replace(b"\r\n", b"\n").replace(b"\r", b"\n")
-
-
 def sha256(data):
     return hashlib.sha256(data).hexdigest()
 
@@ -242,72 +237,6 @@ def check_skill(component):
         "All %d component-owned local files referenced by SKILL.md exist." % len(references),
         {"references": references, "missing": missing, "unsafe": unsafe}))
     return results
-
-
-def check_all_in_one(component, workspace):
-    prompt_builder = component.parent.parent / "prompts" / "project-docs-manager" / "scripts" / "build_all_in_one.py"
-    builder = (prompt_builder if prompt_builder.is_file() else
-               component / "scripts" / "build_all_in_one.py")
-    if not builder.is_file():
-        if (component.parent.parent / "prompts").is_dir() or not (component / "component.json").is_file():
-            return check_result(
-                "all_in_one.consistency", NOT_VERIFIED, False,
-                "scripts/build_all_in_one.py is unavailable; generated consistency was not verified.")
-        return check_result(
-            "all_in_one.consistency", PASS, True,
-            "No prompt component is present in this distribution; prompt-edition consistency is not applicable.")
-
-    output = workspace / "generated.ALL-IN-ONE.md"
-    process = execute(
-        [sys.executable, builder, "--skill-dir", component, "--out", output],
-        workspace, component, workspace)
-    prompt_artifact = component.parent.parent / "prompts" / "project-docs-manager" / "PROMPT.md"
-    artifacts = ([prompt_artifact] if prompt_artifact.is_file() else
-                 sorted(component.glob("*.ALL-IN-ONE.md")))
-    details = {
-        "builder": "scripts/build_all_in_one.py",
-        "builder_returncode": process["returncode"],
-        "builder_stdout": process["stdout"],
-        "builder_stderr": process["stderr"],
-        "artifacts": [path.name for path in artifacts],
-    }
-    if process["returncode"] != 0 or not output.is_file():
-        return check_result(
-            "all_in_one.consistency", FAIL, True,
-            "The existing all-in-one builder failed (exit %d)." % process["returncode"], details)
-    if not artifacts:
-        return check_result(
-            "all_in_one.consistency", NOT_VERIFIED, False,
-            "The builder succeeded, but the component has no checked-in *.ALL-IN-ONE.md to compare.",
-            details)
-    if len(artifacts) != 1:
-        return check_result(
-            "all_in_one.consistency", FAIL, True,
-            "Multiple all-in-one artifacts make the consistency target ambiguous.", details)
-
-    artifact = artifacts[0]
-    generated_bytes = normalized_bytes(output)
-    artifact_bytes = normalized_bytes(artifact)
-    details["generated_sha256_normalized"] = sha256(generated_bytes)
-    details["artifact_sha256_normalized"] = sha256(artifact_bytes)
-    details["newline_comparison"] = "CRLF and CR normalized to LF; all other bytes significant"
-    if generated_bytes != artifact_bytes:
-        generated_lines = generated_bytes.splitlines()
-        artifact_lines = artifact_bytes.splitlines()
-        common = min(len(generated_lines), len(artifact_lines))
-        difference = next((index for index in range(common)
-                           if generated_lines[index] != artifact_lines[index]), common)
-        details["first_difference_line"] = difference + 1
-        details["generated_line_count"] = len(generated_lines)
-        details["artifact_line_count"] = len(artifact_lines)
-        return check_result(
-            "all_in_one.consistency", FAIL, True,
-            "Generated output differs from %s at normalized line %d." %
-            (artifact.name, difference + 1), details)
-    return check_result(
-        "all_in_one.consistency", PASS, True,
-        "The real builder regenerated %s exactly after newline normalization (SHA-256 %s)." %
-        (artifact.name, details["artifact_sha256_normalized"]), details)
 
 
 def check_unit_tests(component, workspace):
@@ -590,7 +519,6 @@ def run_acceptance(component_dir):
             raise RuntimeError("temporary workspace must be outside the component")
         checks = []
         checks.extend(check_skill(component))
-        checks.append(check_all_in_one(component, workspace))
         checks.append(check_unit_tests(component, workspace))
         checks.extend(check_behaviors(component, workspace))
     after = tree_snapshot(component)

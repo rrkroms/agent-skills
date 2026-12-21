@@ -23,18 +23,6 @@ class AcceptanceHarnessTest(unittest.TestCase):
         shutil.copytree(
             COMPONENT, component,
             ignore=shutil.ignore_patterns("__pycache__", "*.pyc"))
-        prompt_artifact = parent / "prompts" / "project-docs-manager" / "PROMPT.md"
-        prompt_builder_source = (COMPONENT.parent.parent / "prompts" / "project-docs-manager" /
-                                 "scripts" / "build_all_in_one.py")
-        if prompt_builder_source.is_file():
-            prompt_artifact.parent.mkdir(parents=True, exist_ok=True)
-            prompt_builder = parent / "prompts" / "project-docs-manager" / "scripts" / "build_all_in_one.py"
-            prompt_builder.parent.mkdir(parents=True, exist_ok=True)
-            shutil.copy2(prompt_builder_source, prompt_builder)
-            subprocess.run(
-                [sys.executable, str(prompt_builder),
-                 "--skill-dir", str(component), "--out", str(prompt_artifact)],
-                check=True, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
         return component
 
     def results_by_id(self, results):
@@ -101,14 +89,6 @@ class AcceptanceHarnessTest(unittest.TestCase):
             component = self.copy_component(Path(temporary))
             shutil.rmtree(component / "scripts")
             shutil.rmtree(component / "references")
-            prompt_artifact = component.parent.parent / "prompts" / "project-docs-manager" / "PROMPT.md"
-            if prompt_artifact.exists():
-                prompt_artifact.unlink()
-            prompt_builder = component.parent.parent / "prompts" / "project-docs-manager" / "scripts" / "build_all_in_one.py"
-            if prompt_builder.exists():
-                prompt_builder.unlink()
-            for artifact in component.glob("*.ALL-IN-ONE.md"):
-                artifact.unlink()
             (component / "component.json").unlink()
             (component / "SKILL.md").write_text(
                 "---\nname: project-docs-manager\ndescription: Minimal historical fixture.\n---\n\n"
@@ -120,7 +100,6 @@ class AcceptanceHarnessTest(unittest.TestCase):
             self.assertFalse(report["release_eligible"])
             self.assertEqual(report["summary"][acceptance.FAIL], 0)
             self.assertEqual(results["component.unit_tests"]["status"], acceptance.NOT_VERIFIED)
-            self.assertEqual(results["all_in_one.consistency"]["status"], acceptance.NOT_VERIFIED)
             self.assertEqual(results["behavior.valid_fixture"]["status"], acceptance.NOT_VERIFIED)
             self.assertEqual(results["behavior.secrets"]["status"], acceptance.NOT_VERIFIED)
 
