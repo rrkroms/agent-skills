@@ -80,7 +80,6 @@ The agent must never approve its own release.
 4. If the public contract or correct bump is unclear, stop and ask.
 5. MAJOR always requires a separate explicit version-policy approval.
 6. Update `component.json`, any `VERSION` file, and `CHANGELOG.md` consistently. Never modify an already published version's contents.
-7. For `prompts/project-docs-manager/`, generate `PROMPT.md` from the same skill commit and mirror the main skill's version and history exactly. The `project-docs-manager-prompt` ID exists only to avoid a collision; never assign it an independent version.
 
 ### Step 4 — Verify implementation
 
@@ -91,13 +90,9 @@ python scripts/validate_components.py
 python -m unittest discover -s scripts -p "test_*.py"
 ```
 
-Run each affected component's tests from its own directory. For `project-docs-manager`, also run:
+Run each affected component's tests from its own directory, including any acceptance or behavioral checks that the component itself documents.
 
-```powershell
-python scripts/acceptance.py --component-dir . --json <outside-report-path>
-```
-
-Validate generated artifacts and perform a local package dry-run where applicable. After changing `skills/project-docs-manager/SKILL.md` or `skills/project-docs-manager/references/`, regenerate the prompt edition with `python prompts/project-docs-manager/scripts/build_all_in_one.py` and follow `prompts/project-docs-manager/README.md`. Keep regression tests scoped to the component's public contract; do not add builder-specific or title-specific tests that do not enforce it. Never hide a failure or describe unavailable evidence as passing.
+Validate generated artifacts and perform a local package dry-run where applicable. Never hide a failure or describe unavailable evidence as passing.
 
 ### Step 5 — Request implementation approval
 
@@ -155,7 +150,7 @@ Do not merge or tag before this approval. A request for a feature/fix and versio
 
 ### Step 8 — Merge and tag after approval
 
-Use `<id> v<version>` for GitHub Release titles rather than the full scoped tag. For example, `project-docs-manager v0.3.1`.
+Use `<id> v<version>` for GitHub Release titles rather than the full component-scoped tag.
 
 1. Merge the validated PR with a merge commit and verify its parents.
 2. Verify post-merge validation on `master`.
