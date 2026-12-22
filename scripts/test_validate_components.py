@@ -89,7 +89,7 @@ class ComponentRepositoryTestCase(unittest.TestCase):
             "path": "skill-extensions/demo-extension",
             "ref": "a" * 40,
             "files": ["EXTENSION.md", "guides/usage.md"],
-            "triggers": ["demo extension task"],
+            "triggers": ["demo task", "demo request"],
         }
         self.write_json("consumer/extensions/index.json", {"schema": 1, "extensions": [entry]})
         if with_lock:
@@ -468,14 +468,7 @@ class ValidationTests(ComponentRepositoryTestCase):
         self.assertNotIn("unregistered asset", result.errors[0])
 
     def test_consumer_extension_catalog_and_lf_normalized_lock_are_valid(self) -> None:
-        entry = self.add_extension_consumer()
-        result = validator.validate_repository(self.root)
-        self.assertEqual([], result.errors)
-
-        legacy_entry = {key: value for key, value in entry.items() if key != "triggers"}
-        self.write_json(
-            "consumer/extensions/index.json", {"schema": 1, "extensions": [legacy_entry]}
-        )
+        self.add_extension_consumer()
         result = validator.validate_repository(self.root)
         self.assertEqual([], result.errors)
 
@@ -484,6 +477,33 @@ class ValidationTests(ComponentRepositoryTestCase):
         self.assertEqual([], result.errors)
 
         (self.root / "consumer/extensions/installed.json").unlink()
+        result = validator.validate_repository(self.root)
+        self.assertEqual([], result.errors)
+
+    def test_consumer_extension_accepts_optional_task_routing_metadata(self) -> None:
+        entry = self.add_extension_consumer(with_lock=False)
+        routed = copy.deepcopy(entry)
+        routed["when_not_to_use"] = ["unrelated demo work"]
+        self.write_json(
+            "consumer/extensions/index.json", {"schema": 1, "extensions": [routed]}
+        )
+        result = validator.validate_repository(self.root)
+        self.assertEqual([], result.errors)
+
+        # An empty when_not_to_use list is allowed; an empty triggers list is
+        # not (an extension that can never match is a configuration error).
+        routed = copy.deepcopy(entry)
+        routed["when_not_to_use"] = []
+        self.write_json(
+            "consumer/extensions/index.json", {"schema": 1, "extensions": [routed]}
+        )
+        result = validator.validate_repository(self.root)
+        self.assertEqual([], result.errors)
+
+        # Omitting both optional fields stays valid for older catalogs.
+        self.write_json(
+            "consumer/extensions/index.json", {"schema": 1, "extensions": [entry]}
+        )
         result = validator.validate_repository(self.root)
         self.assertEqual([], result.errors)
 
@@ -497,11 +517,13 @@ class ValidationTests(ComponentRepositoryTestCase):
             ({"description": "  "}, "description must be a non-empty string"),
             ({"files": []}, "files must be a non-empty array"),
             ({"files": ["EXTENSION.md", "payload.txt"]}, "Markdown (.md) file"),
-            ({"triggers": []}, "triggers must be a non-empty list"),
-            ({"triggers": ["demo task", 5]}, "triggers must be a non-empty list"),
-            ({"when_not_to_use": "commit"}, "when_not_to_use must be a list"),
-            ({"when_not_to_use": ["demo task", ""]}, "when_not_to_use must be a list"),
             ({"unexpected": True}, "additional field(s) not allowed"),
+            ({"triggers": []}, "triggers must be a non-empty array"),
+            ({"triggers": "demo task"}, "triggers must be a non-empty array"),
+            ({"triggers": [42]}, "triggers[0]: must be a non-empty string"),
+            ({"triggers": ["", "  "]}, "triggers[0]: must be a non-empty string"),
+            ({"triggers": ["demo task", "demo task"]}, "duplicate phrase 'demo task'"),
+            ({"when_not_to_use": [42]}, "when_not_to_use[0]: must be a non-empty string"),
         ]
         for overrides, message in cases:
             with self.subTest(overrides=overrides):
