@@ -23,16 +23,17 @@ If a project uses aliases, map the preset names to the aliases.
 
 The fast path is a shortcut through the approval gate. Normally the skill stops after the report and asks. On the fast path it goes straight from the report to writing.
 
-It applies only when all four are true:
+It applies only when all five are true:
 
 1. The user named a preset or said "generate all", "full", or "everything" in the request. That is the user's yes.
 2. Every action in the table is Create or Skip. Nothing is updated or replaced, so nothing that exists can be changed.
 3. No profile key is `UNKNOWN`, and no interview question is unanswered. The skill understood the project.
 4. The table has 15 or fewer Create rows, unless the user's request also said "no limit" (or named a number of their own, which then replaces 15).
+5. No matching extension is uninstalled. If one is, ask instead of taking the fast path. Step 0.0 runs before mode selection, so an uninstalled matching extension is offered and answered first.
 
 Condition 4 exists because the fast path skips the one place the user would otherwise see how much is about to be written. A small job is safe to run unseen; a large one is not, even when it only creates new files. If condition 4 is the only one that fails, say so plainly: "N files would be created, which is over the 15-file fast-path limit, so I'm asking first" — then use the standard question instead of silently falling back.
 
-If all four hold, still print Blocks 1 to 5 (the size line in Block 5 is exactly what lets the user sanity-check a fast-path run after the fact). In place of Block 6, print:
+If all five hold, still print Blocks 1 to 5 (the size line in Block 5 is exactly what lets the user sanity-check a fast-path run after the fact). In place of Block 6, print:
 
 ```text
 Fast path: <the reasons>. Writing now.
@@ -63,6 +64,7 @@ What it does not change:
 
 - The audit (Steps 1 to 3) still runs and is still read-only.
 - Every ground rule still holds: evidence or a tag on every claim, one type per file, secrets protection, never overwrite silently.
+- Autonomous mode does not pre-approve extension installation. The Step 0.0 offer still waits for an explicit yes unless the user explicitly pre-approved installing extensions for the run.
 - The plan file (Step 5) is still written before generation.
 - Verification (Step 7) still runs and its errors must be fixed.
 
@@ -99,6 +101,7 @@ Mode: standard · Preset: full · Created: <date if you know it>
 Docs folder: docs
 Root exceptions: none
 Approved: <the user's exact reply at the gate, e.g. "do all Creates + Updates">
+Extensions: none matched
 
 ## Profile (frozen)
 <the profile lines from Step 1>
@@ -120,6 +123,7 @@ With `layout: categorized` the Target column carries the category folder, for ex
 Rules:
 
 - The `Approved:` line is mandatory and is written before any catalog file. On the fast path, write `Approved: fast path (<the reasons from section 2>)` instead of a user quote, since there was no explicit reply to quote.
+- The `Extensions:` line records the Step 0.0 decision: `Extensions: loaded <id>@<version>`, `Extensions: offered <id>@<version> (declined)`, `Extensions: none matched`, or `Extensions: catalog unavailable`. A resumed run keeps that decision instead of re-offering.
 - The `Docs folder:` line is mandatory and records the resolved `<docs folder>`. Every generated file except `README.md` and `AGENTS.md` goes there; verification uses it for `--docs` and `--plan`.
 - `Root exceptions:` is mandatory and lists managed docs **other than `README.md` and `AGENTS.md`** that already existed at the project root and are being updated in place, comma-separated, or `none`. `README.md` and `AGENTS.md` are always allowed at the root and are never root exceptions. New files are never written to the root except those two.
 - The check script fails when either line is missing, and when `Docs folder:` does not match the `--docs` path.

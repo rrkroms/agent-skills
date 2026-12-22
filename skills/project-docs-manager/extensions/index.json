@@ -10,6 +10,16 @@
       "ref": "9bb1340ac65557a17cb0ed795f4b75a684ea1b85",
       "files": [
         "EXTENSION.md"
+      ],
+      "triggers": [
+        "commit",
+        "commit message",
+        "prepare a commit",
+        "review the diff before committing"
+      ],
+      "when_not_to_use": [
+        "writing or editing documentation",
+        "reviewing code without a commit"
       ]
     },
     {
@@ -21,6 +31,17 @@
       "ref": "efd75c2d7ce56baabfda8f6aab988e549214c838",
       "files": [
         "EXTENSION.md"
+      ],
+      "triggers": [
+        "version",
+        "version bump",
+        "semver",
+        "semantic version",
+        "release version"
+      ],
+      "when_not_to_use": [
+        "writing a changelog without choosing a version",
+        "reviewing code without a release decision"
       ]
     }
   ]
