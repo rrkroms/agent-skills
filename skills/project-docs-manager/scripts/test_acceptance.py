@@ -48,7 +48,7 @@ class AcceptanceHarnessTest(unittest.TestCase):
             self.assertFalse(report["summary"][acceptance.FAIL])
             self.assertFalse(report["summary"][acceptance.NOT_VERIFIED])
             unit = self.results_by_id(report["checks"])["component.unit_tests"]
-            self.assertEqual(unit["details"]["counts"]["tests_run"], 45)
+            self.assertEqual(unit["details"]["counts"]["tests_run"], 56)
             self.assertEqual(acceptance.tree_snapshot(component), before)
             self.assertFalse(acceptance.path_is_inside(report_path, component))
 

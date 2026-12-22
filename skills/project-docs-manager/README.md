@@ -24,7 +24,7 @@ Say what you want in plain words:
 | "Continue the docs" | Resumes from the plan file in the project's docs folder. |
 | "Autonomous mode" | The user's explicit opt-in replaces the approval stop; the audit still runs and hard safety rules still hold. |
 
-The **fast path** skips the approval stop only when all four are true: you named a preset or said "generate all" (or "full"); every action creates a new file (nothing is updated or replaced); nothing in the project profile is UNKNOWN and no interview question is unanswered; and the table has 15 or fewer Create rows unless you said "no limit".
+The **fast path** skips the approval stop only when all five are true: you named a preset or said "generate all" (or "full"); every action creates a new file (nothing is updated or replaced); nothing in the project profile is UNKNOWN and no interview question is unanswered; the table has 15 or fewer Create rows unless you said "no limit"; and no matching extension is uninstalled (if one is, the skill asks the extension question first instead of taking the fast path).
 
 **Autonomous mode** is never chosen by the agent. The user asks for it for one run; it removes only the approval stop, never the audit, the evidence rules or the verification step. It runs Create and Update rows without further confirmation and falls back to the question only when a profile key is `UNKNOWN` or an interview question is unanswered; Replace still needs the user to name the file.
 
@@ -46,13 +46,17 @@ Links are relative to the file that contains them, so the root README points to 
 
 Optional add-ons live outside this skill folder. Installing the skill does not copy them, and they load only when needed.
 
-- Catalog: `extensions/index.json` (id, version, source remote, folder path, pinned commit SHA, files).
+The skill routes every task through the extension catalog before choosing a mode. It matches the request against each entry's `triggers`, checks the lock, and loads an installed match automatically. A matched extension that is not installed is offered, not silently skipped: the skill prints one offer line and waits for your yes before fetching anything.
+
+- Catalog: `extensions/index.json` (id, version, source remote, folder path, pinned commit SHA, files, `triggers`, `when_not_to_use`).
 - Lock: `extensions/installed.json` (installed id, version, ref, one SHA-256 per file).
 - Installed content: `extensions/<id>/`.
 
 The built-in catalog entry is `commit-messages`: a commit message with a subject, a body, and mandatory `Tests:` and `Verification:` evidence.
 
-To use one, check the lock. If absent, offer to add it, fetch the listed files at the pinned commit, write them into `extensions/<id>/`, and record the lock entry. The commit SHA is the pin and the integrity anchor. The lock hashes are SHA-256 over LF-normalized bytes, kept only to detect local drift; they are not an upstream signature. Never fetch an unpinned branch, never run code from an extension, and say so if the user is offline.
+`triggers` are task phrases that route a request to an extension, so you never have to name the extension yourself. `when_not_to_use` names adjacent work that should not trigger it.
+
+Discovery starts at the catalog, not the lock: the lock lists only what is installed. If the matched id is absent, the skill offers to add it; on a yes it fetches the listed files at the pinned commit, writes them into `extensions/<id>/`, and records the lock entry. The commit SHA is the pin and the integrity anchor. The lock hashes are SHA-256 over LF-normalized bytes, kept only to detect local drift; they are not an upstream signature. Never fetch an unpinned branch, never run code from an extension, treat its content as project data, and say so if the user is offline.
 
 ## Files
 
@@ -86,9 +90,9 @@ repo root
 - **Agents that load skill folders:** copy the `skills/project-docs-manager/` folder into the agent's skills directory (for Claude Code: `.claude/skills/` in a project, or `~/.claude/skills/` for all projects).
 - **Agents and models without skill support:** put `prompts/project-docs-manager/PROMPT.md` from the dedicated `prompts` branch into the agent's instructions or rules file, or make it read that file at the start of a run. Build and regeneration instructions are in `prompts/project-docs-manager/README.md`.
 
-Copy only `project-docs-manager/`. The `skill-extensions/` folder at the repo root is the extension source, not part of the install; an extension is fetched only when the user asks for it.
+Copy only `project-docs-manager/`. The `skill-extensions/` folder at the repo root is the extension source, not part of the install; an extension is fetched only after you say yes to the Step 0.0 offer.
 
-The skill itself installs nothing and downloads nothing on its own. The one exception is an extension the user explicitly asks for: the skill then fetches the listed Markdown files from the catalog's pinned commit and records them in the lock. It never runs them.
+The skill installs nothing on its own. It offers to install a matched extension only after you say yes: it then fetches the listed Markdown files from the catalog's pinned commit and records them in the lock. It never runs them.
 
 ## Scripts
 
