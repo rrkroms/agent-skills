@@ -89,6 +89,7 @@ class ComponentRepositoryTestCase(unittest.TestCase):
             "path": "skill-extensions/demo-extension",
             "ref": "a" * 40,
             "files": ["EXTENSION.md", "guides/usage.md"],
+            "triggers": ["demo extension task"],
         }
         self.write_json("consumer/extensions/index.json", {"schema": 1, "extensions": [entry]})
         if with_lock:
@@ -467,7 +468,14 @@ class ValidationTests(ComponentRepositoryTestCase):
         self.assertNotIn("unregistered asset", result.errors[0])
 
     def test_consumer_extension_catalog_and_lf_normalized_lock_are_valid(self) -> None:
-        self.add_extension_consumer()
+        entry = self.add_extension_consumer()
+        result = validator.validate_repository(self.root)
+        self.assertEqual([], result.errors)
+
+        legacy_entry = {key: value for key, value in entry.items() if key != "triggers"}
+        self.write_json(
+            "consumer/extensions/index.json", {"schema": 1, "extensions": [legacy_entry]}
+        )
         result = validator.validate_repository(self.root)
         self.assertEqual([], result.errors)
 
@@ -489,6 +497,10 @@ class ValidationTests(ComponentRepositoryTestCase):
             ({"description": "  "}, "description must be a non-empty string"),
             ({"files": []}, "files must be a non-empty array"),
             ({"files": ["EXTENSION.md", "payload.txt"]}, "Markdown (.md) file"),
+            ({"triggers": []}, "triggers must be a non-empty list"),
+            ({"triggers": ["demo task", 5]}, "triggers must be a non-empty list"),
+            ({"when_not_to_use": "commit"}, "when_not_to_use must be a list"),
+            ({"when_not_to_use": ["demo task", ""]}, "when_not_to_use must be a list"),
             ({"unexpected": True}, "additional field(s) not allowed"),
         ]
         for overrides, message in cases:

@@ -35,6 +35,7 @@ EXTENSION_INDEX_FIELDS = frozenset(("schema", "extensions"))
 EXTENSION_INDEX_ENTRY_FIELDS = frozenset(
     ("id", "version", "description", "source", "path", "ref", "files")
 )
+EXTENSION_INDEX_ENTRY_OPTIONAL_FIELDS = frozenset(("triggers", "when_not_to_use"))
 INSTALLED_LOCK_FIELDS = frozenset(("schema", "installed"))
 INSTALLED_ENTRY_FIELDS = frozenset(("version", "ref", "files"))
 REF_RE = re.compile(r"^[0-9a-f]{40}$")
@@ -147,13 +148,17 @@ def validate_relative_path(value: Any, *, allow_dot: bool = False) -> str:
 
 
 def _check_exact_fields(
-    value: Any, fields: frozenset[str], context: str, errors: list[str]
+    value: Any,
+    fields: frozenset[str],
+    context: str,
+    errors: list[str],
+    optional: frozenset[str] = frozenset(),
 ) -> bool:
     if not isinstance(value, dict):
         errors.append(f"{context}: expected a JSON object")
         return False
     missing = sorted(fields - value.keys())
-    additional = sorted(value.keys() - fields)
+    additional = sorted(value.keys() - fields - optional)
     if missing:
         errors.append(f"{context}: missing required field(s): {', '.join(missing)}")
     if additional:
@@ -535,7 +540,13 @@ def _validate_extension_index_entry(
     root: Path, raw_entry: Any, context: str, errors: list[str]
 ) -> dict[str, Any] | None:
     initial_error_count = len(errors)
-    _check_exact_fields(raw_entry, EXTENSION_INDEX_ENTRY_FIELDS, context, errors)
+    _check_exact_fields(
+        raw_entry,
+        EXTENSION_INDEX_ENTRY_FIELDS,
+        context,
+        errors,
+        optional=EXTENSION_INDEX_ENTRY_OPTIONAL_FIELDS,
+    )
     if not isinstance(raw_entry, dict):
         return None
 
@@ -569,6 +580,20 @@ def _validate_extension_index_entry(
     if not isinstance(ref, str) or REF_RE.fullmatch(ref) is None:
         errors.append(f"{context}: ref must be exactly 40 lowercase hexadecimal characters")
     _validate_runtime_files(raw_entry.get("files"), context, errors)
+
+    triggers = raw_entry.get("triggers")
+    if triggers is not None and not (
+        isinstance(triggers, list)
+        and bool(triggers)
+        and all(isinstance(item, str) and item.strip() for item in triggers)
+    ):
+        errors.append(f"{context}: triggers must be a non-empty list of non-empty strings")
+    when_not_to_use = raw_entry.get("when_not_to_use")
+    if when_not_to_use is not None and not (
+        isinstance(when_not_to_use, list)
+        and all(isinstance(item, str) and item.strip() for item in when_not_to_use)
+    ):
+        errors.append(f"{context}: when_not_to_use must be a list of non-empty strings")
 
     if len(errors) != initial_error_count:
         return None

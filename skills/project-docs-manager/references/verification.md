@@ -84,6 +84,9 @@ Print this at the end (Step 8):
 
 Mode: <standard | fast | resume> · Preset: <preset>
 
+### Extensions
+Loaded: <id>@<version> | Offered: <id>@<version> (declined) | None matched | Catalog unavailable
+
 ### Files
 Created (<n>): <list>
 Updated (<n>): <list>
@@ -110,3 +113,5 @@ Diátaxis coverage: Tutorial <n> · How-to <n> · Reference <n> · Explanation <
 ### Cleanup
 `<docs folder>/_PLAN.md` can be deleted.
 ```
+
+The `### Extensions` block is mandatory in every final report. Write exactly one of the four values; if no extension matched, write `None matched`.
