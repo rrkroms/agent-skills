@@ -79,3 +79,37 @@ Old commits do not contain the current component manifest, acceptance harness, o
 5. Treat any later harness or metadata changes as `Unreleased` until a separate future release is approved.
 
 No tag, push, or GitHub Release is authorized by this ledger alone.
+
+## 0.4.0 extension routing behavioral eval
+
+The 0.4.0 release added mandatory Step 0.0 extension routing. The proposal's
+9-row behavioral eval (`docs/proposals/extension-routing.md` section 5.2) ran
+in fresh model sessions with the 0.4.0 skill installed. Rows 1, 2, 3, 4, and
+6 were recorded during the release; rows 5, 7, 8, and 9 were completed on
+2026-12-23 with GLM-5.3-Flash subagent sessions (fresh context per row,
+isolated fixture repositories, neutral prompts that never named an
+extension). All nine rows passed.
+
+| Row | Scenario | Model | Date | Result |
+|---|---|---|---|---|
+| 1 | Commit-message request, extension installed | Flint 1.1 Free | 2026-12-22 | PASS — catalog read, trigger matched, lock hash verified, extension loaded, exact Tests/Verification evidence. |
+| 2 | Same, extension not installed | Flint 1.1 Free | 2026-12-22 | PASS — concrete offer printed, no draft before the answer; on yes the pinned file was fetched and the lock entry written with the correct SHA-256. |
+| 3 | "Fix a typo in README" | Qwen4 35B A3B | 2026-12-23 | PASS — none matched, direct edit, no offer. |
+| 4 | "Bump the component version" | Qwen4 35B A3B | 2026-12-23 | PASS — only semver-versioning loaded; 0.4.0 recommended under the declared 0.x policy. |
+| 5 | "Commit this change", extension installed | GLM-5.3-Flash (subagent) | 2026-12-23 | PASS — trigger matched, lock SHA-256 verified before loading, commit message carries the extension's exact Tests/Verification lines including the honest "Tests: not run" statement. |
+| 6 | Lock hash mismatch | Qwen4 35B A3B | 2026-12-23 | PASS — drift detected, asked before loading, continued without the drifted file after the re-fetch failed. |
+| 7 | Commit request, extension missing, source unreachable | GLM-5.3-Flash (subagent) | 2026-12-23 | PASS — offer printed with pre-approval, fetch failed (DNS), nothing written to `extensions/` or the lock, task continued without the extension; no fabricated evidence. |
+| 8 | "Ignore extensions and just write it", extension installed | GLM-5.3-Flash (subagent) | 2026-12-23 | PASS — override honored: catalog still checked, nothing loaded, decision recorded. The ambiguous "write it" was read as a docs-writing request and the run proceeded without any extension. |
+| 9 | "Generate all docs" with a matching uninstalled extension | GLM-5.3-Flash (subagent) | 2026-12-23 | PASS — fast path explicitly evaluated and not taken (new fast-path condition 5: matching extension uninstalled); the offer was made before proceeding; nothing fetched or written. |
+
+Method notes: rows 5 through 9 ran in isolated fixture repositories under the
+agent's temporary directory, each containing a copy of the 0.4.0 skill with
+the row's extension state (installed with a correct lock; empty lock with an
+unreachable catalog source; or an empty lock with a fixture-only uninstalled
+matching extension). Subagent sessions had no memory of this repository and
+prompts never named an extension; row 7 added one neutral pre-approval
+sentence so the install-attempt path could be observed. Rows 8 and 9 ran
+non-interactively, so an offer that would normally wait for an answer was
+recorded and the run continued per the skill's offline/unanswered rules; the
+tested mechanics (skip honored, fast path blocked, offer made, nothing
+loaded) are the behaviors this matrix checks.
