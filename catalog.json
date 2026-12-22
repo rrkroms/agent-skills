@@ -20,10 +20,10 @@
     {
       "id": "project-docs-manager",
       "type": "skill",
-      "version": "0.3.2",
+      "version": "0.4.0",
       "path": "skills/project-docs-manager",
       "entrypoint": "SKILL.md",
-      "tag": "skill/project-docs-manager/v0.3.2"
+      "tag": "skill/project-docs-manager/v0.4.0"
     },
     {
       "id": "semver-versioning",
