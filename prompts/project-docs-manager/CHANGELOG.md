@@ -2,6 +2,12 @@
 
 This generated prompt edition follows `project-docs-manager` versions. It does not have an independent version history. `PROMPT.md` is generated from the corresponding skill commit and must not be edited by hand.
 
+## 0.4.0
+
+- Mirrored the main skill's extension-routing fix at version `0.4.0`.
+- Regenerated `PROMPT.md` from `project-docs-manager` at commit `70f0e7a6754ba107f83a06456ceffb3cfe7ed876`. The edition now carries the mandatory Step 0.0 extension routing (catalog triggers, lock check, install offer, load decision), the five-condition fast path, the `Extensions:` plan line and final-report block, and the catalog `triggers`/`when_not_to_use` metadata described in the reference sections.
+- This prompt component stays metadata-only: no release tag, package, or GitHub Release.
+
 ## 0.3.1
 
 - Mirrored the main skill's backward-compatible packaging cleanup at version `0.3.1`.
