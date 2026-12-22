@@ -35,6 +35,10 @@ EXTENSION_INDEX_FIELDS = frozenset(("schema", "extensions"))
 EXTENSION_INDEX_ENTRY_FIELDS = frozenset(
     ("id", "version", "description", "source", "path", "ref", "files")
 )
+# Optional task-routing metadata (schema 1). Omitting a field means "no
+# metadata". When present, each must be an array of non-empty, unique task
+# phrases; `triggers` must additionally be non-empty because an extension
+# that can never match is a configuration error.
 EXTENSION_INDEX_ENTRY_OPTIONAL_FIELDS = frozenset(("triggers", "when_not_to_use"))
 INSTALLED_LOCK_FIELDS = frozenset(("schema", "installed"))
 INSTALLED_ENTRY_FIELDS = frozenset(("version", "ref", "files"))
@@ -157,8 +161,9 @@ def _check_exact_fields(
     if not isinstance(value, dict):
         errors.append(f"{context}: expected a JSON object")
         return False
+    allowed = fields | optional
     missing = sorted(fields - value.keys())
-    additional = sorted(value.keys() - fields - optional)
+    additional = sorted(value.keys() - allowed)
     if missing:
         errors.append(f"{context}: missing required field(s): {', '.join(missing)}")
     if additional:
@@ -536,6 +541,25 @@ def _validate_runtime_files(
     return files if valid else None
 
 
+def _validate_task_phrases(
+    value: Any, field: str, context: str, errors: list[str], *, require_nonempty: bool
+) -> None:
+    """Validate an optional array of unique, non-empty task phrases."""
+
+    if not isinstance(value, list) or (require_nonempty and not value):
+        errors.append(f"{context}: {field} must be a non-empty array")
+        return
+    seen: set[str] = set()
+    for index, phrase in enumerate(value):
+        item_context = f"{context}: {field}[{index}]"
+        if not isinstance(phrase, str) or not phrase.strip():
+            errors.append(f"{item_context}: must be a non-empty string")
+            continue
+        if phrase in seen:
+            errors.append(f"{item_context}: duplicate phrase {phrase!r}")
+        seen.add(phrase)
+
+
 def _validate_extension_index_entry(
     root: Path, raw_entry: Any, context: str, errors: list[str]
 ) -> dict[str, Any] | None:
@@ -556,6 +580,15 @@ def _validate_extension_index_entry(
     description = raw_entry.get("description")
     if not isinstance(description, str) or not description.strip():
         errors.append(f"{context}: description must be a non-empty string")
+    for optional_field in sorted(EXTENSION_INDEX_ENTRY_OPTIONAL_FIELDS):
+        if optional_field in raw_entry:
+            _validate_task_phrases(
+                raw_entry[optional_field],
+                optional_field,
+                context,
+                errors,
+                require_nonempty=(optional_field == "triggers"),
+            )
 
     source = raw_entry.get("source")
     valid_source = isinstance(source, str) and bool(source)
@@ -580,20 +613,6 @@ def _validate_extension_index_entry(
     if not isinstance(ref, str) or REF_RE.fullmatch(ref) is None:
         errors.append(f"{context}: ref must be exactly 40 lowercase hexadecimal characters")
     _validate_runtime_files(raw_entry.get("files"), context, errors)
-
-    triggers = raw_entry.get("triggers")
-    if triggers is not None and not (
-        isinstance(triggers, list)
-        and bool(triggers)
-        and all(isinstance(item, str) and item.strip() for item in triggers)
-    ):
-        errors.append(f"{context}: triggers must be a non-empty list of non-empty strings")
-    when_not_to_use = raw_entry.get("when_not_to_use")
-    if when_not_to_use is not None and not (
-        isinstance(when_not_to_use, list)
-        and all(isinstance(item, str) and item.strip() for item in when_not_to_use)
-    ):
-        errors.append(f"{context}: when_not_to_use must be a list of non-empty strings")
 
     if len(errors) != initial_error_count:
         return None
