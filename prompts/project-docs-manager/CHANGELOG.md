@@ -8,6 +8,11 @@ This generated prompt edition follows `project-docs-manager` versions. It does n
 - Regenerated `PROMPT.md` from `project-docs-manager` at commit `70f0e7a6754ba107f83a06456ceffb3cfe7ed876`. The edition now carries the mandatory Step 0.0 extension routing (catalog triggers, lock check, install offer, load decision), the five-condition fast path, the `Extensions:` plan line and final-report block, and the catalog `triggers`/`when_not_to_use` metadata described in the reference sections.
 - This prompt component stays metadata-only: no release tag, package, or GitHub Release.
 
+## 0.3.2
+
+- Mirrored the main skill's verification-tooling cleanup at version `0.3.2`: the skill's acceptance harness now runs 14 release-eligibility checks (previously 15) after the all-in-one prompt machinery and an unnecessary prompt-builder regression test were removed from the skill's verification scripts.
+- No skill behavior change; the documented public contract is unchanged, and this generated edition was not regenerated for this version — the next regeneration (at `0.4.0`) carried the same content forward. This prompt component stays metadata-only: no release tag, package, or GitHub Release.
+
 ## 0.3.1
 
 - Mirrored the main skill's backward-compatible packaging cleanup at version `0.3.1`.
