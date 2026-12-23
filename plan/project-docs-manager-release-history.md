@@ -1,6 +1,6 @@
 # Project Docs Manager Historical Release Ledger
 
-- **Status:** all three acceptance-backed versions have annotated tags and published immutable GitHub Releases; no other historical candidate was released.
+- **Status:** the three acceptance-backed historical versions (0.1.0-0.3.0) have annotated tags and published immutable GitHub Releases; the modern releases 0.3.1, 0.3.2, and 0.4.0 followed the component release workflow (see "Modern component releases" below); no other historical candidate was released.
 - **Scope:** 18 meaningful milestone candidates in the current `master` ancestry, including pre-rename `project-docs-generator` history.
 - **Accepted mapping:** `8b031c8` = `0.1.0`, `93f7342` = `0.2.0`, `53a34d0` = `0.3.0`.
 - **Release gate:** every other candidate is unversioned and not release-eligible because required acceptance evidence is unavailable. No stage may be described as 100% working merely because its commit exists or its message says it works.
@@ -83,7 +83,8 @@ No tag, push, or GitHub Release is authorized by this ledger alone.
 ## 0.4.0 extension routing behavioral eval
 
 The 0.4.0 release added mandatory Step 0.0 extension routing. The proposal's
-9-row behavioral eval (`docs/proposals/extension-routing.md` section 5.2) ran
+9-row behavioral eval (the extension-routing proposal, preserved as
+`plan/extension-routing-proposal.md`, section 5.2) ran
 in fresh model sessions with the 0.4.0 skill installed. Rows 1, 2, 3, 4, and
 6 were recorded during the release; rows 5, 7, 8, and 9 were completed on
 2026-12-23 with GLM-5.3-Flash subagent sessions (fresh context per row,
@@ -113,3 +114,20 @@ non-interactively, so an offer that would normally wait for an answer was
 recorded and the run continued per the skill's offline/unanswered rules; the
 tested mechanics (skip honored, fast path blocked, offer made, nothing
 loaded) are the behaviors this matrix checks.
+
+## Modern component releases
+
+These releases shipped through the component release workflow
+(`docs/RELEASING.md`) rather than the historical git-archive acceptance gate
+above. Each row names the component-scoped tag, the integration PR, the
+published release, and the verification evidence recorded at release time.
+
+| Version | Tag (commit) | PR | Release | Verification evidence |
+|---|---|---|---|---|
+| 0.3.1 | `skill/project-docs-manager/v0.3.1` (`89d24cc`) | #5 | <https://github.com/rrkroms/agent-skills/releases/tag/skill/project-docs-manager/v0.3.1> | Packaging cleanup; 51 component tests, 15/15 acceptance checks, package dry-run inspected. Release title corrected manually after publishing. |
+| 0.3.2 | `skill/project-docs-manager/v0.3.2` (`a549780`) | #10 | <https://github.com/rrkroms/agent-skills/releases/tag/skill/project-docs-manager/v0.3.2> | Verification-tooling cleanup; 50 tests, 14/14 acceptance checks, `verify-tag` and package dry-run inspected. Title corrected manually; the workflow title bug was fixed afterwards by PR #11. |
+| 0.4.0 | `skill/project-docs-manager/v0.4.0` (`d278f37`) | #12 | <https://github.com/rrkroms/agent-skills/releases/tag/skill/project-docs-manager/v0.4.0> | Extension routing; 61 tests, 14/14 acceptance checks, validator extension, package dry-run inspected. Release title produced correctly by the fixed workflow; behavioral eval 9/9 (section above). The prompts-branch mirror (`prompts` at `546f332`) regenerated `PROMPT.md` and mirrored the version and changelog. |
+
+Release titles follow `<id> v<version>` per `docs/RELEASING.md`; the two
+manual corrections above predate PR #11, which moved the rule into the
+release workflow itself.
