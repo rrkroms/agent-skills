@@ -45,6 +45,7 @@ These rules apply to every human and AI coding agent working in this repository.
 - Preserve every unrelated path when integrating a component-only branch into `master`.
 - After every integration merge, verify both parents, inspect the graph, compare changed paths, and run applicable tests before pushing.
 - Do not reset, rebase, force-push, or rewrite history without explicit approval for that operation.
+- Git worktrees live inside the repository at `.worktrees/<name>`; never create worktrees in system temporary directories.
 
 ## Required verification
 
@@ -67,7 +68,7 @@ python -m unittest discover -s tests -p "test_*.py"
 Pop-Location
 ```
 
-Regenerate generated artifacts through their existing build scripts. Report every check honestly, including pre-existing failures, and never claim an unrun check passed. Keep tests scoped to the component's public contract; do not add builder-specific or title-specific regressions that do not enforce it.
+Regenerate generated artifacts through their existing build scripts. Report every check honestly, including pre-existing failures, and never claim an unrun check passed. Keep tests scoped to the component's public contract; do not add builder-specific or title-specific regressions that do not enforce it. Back every claimed action with its verification artifact — quote the check's output in the report; never describe an action as done without the artifact that proves it.
 
 ## Security
 
