@@ -170,5 +170,12 @@ class ExtensionRoutingContractTest(unittest.TestCase):
         self.assertIn("version bumps", description)
 
 
+class GateTextContractTest(unittest.TestCase):
+    def test_block6_reports_alias_skips(self):
+        text = read_text(SKILL_MD)
+        self.assertIn("already exist under other filenames and will be skipped as aliases", text)
+        self.assertIn("name them if you want them created", text)
+
+
 if __name__ == "__main__":
     unittest.main()
