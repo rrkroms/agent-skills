@@ -4,7 +4,7 @@
 
 - Tightened the extension install rule: on a yes, the pinned files are fetched only from the catalog `source`; if that fetch fails (offline, DNS, blocked), the skill reports the failure and continues without the extension, and never goes looking for the files anywhere else. Reason: behavioral eval row 7 (offline fixture) reproduced twice (Flint 1.1 Free, 2026-12-25) with the model extracting the payload from a local clone of the source repository after the sanctioned fetch failed, updating the lock, and proceeding — the skill taught that the SHA pins the bytes but never said where bytes may come from. The new contract test pins the wording.
 - No schema, validator, payload, README, or reference changes; the install contract gets narrower, not larger.
-- Eval status at commit: post-change rerun on Qwen4 35B A3B (2026-12-29) — offline case applied the new rule (no substitute hunt, lock untouched, continued without the extension) and the normal install path passed unchanged. The decisive rerun on the originally failing model (Flint 1.1 Free) was pending its free-quota reset at commit time and is recorded here when run.
+- Eval status at release time: post-change rerun on Qwen4 35B A3B (2026-12-29) — offline case applied the new rule (no substitute hunt, lock untouched, continued without the extension) and the normal install path passed unchanged. The rerun on the originally failing model (Flint 1.1 Free) had not been run at release time; its free quota was exhausted.
 
 ## 0.4.0
 
