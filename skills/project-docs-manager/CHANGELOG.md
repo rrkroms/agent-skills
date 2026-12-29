@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.4.2
+
+- Fixed `check_docs.py` shadowing: a `README.md` (or `AGENTS.md`, or a root-exception name) inside the docs folder no longer occupies the bare-name slot — those names resolve only from the repository root, so the docs-folder index is no longer scanned against the root-README skeleton and the real root README is always structurally checked. Found and verified against the field report `REPORT-skill-issues-2026-12-29.md` (devkit-core run, 2026-12-29); reproduced before the fix.
+- Fixed the xref token scan for hyphenated names: `GETTING-STARTED.md` no longer yields a false `STARTED.md does not exist` error for a correct markdown link (the token pattern now accepts hyphens). The `naming` warning no longer fires for filenames whose canonical catalog name contains hyphens (for example `GETTING-STARTED.md`, including through aliases).
+- Hardened the GLOSSARY Avoid-column parser: dash-run cells (`---`, en-dash, mixed) are ignored like the documented `-`, so a stray dash run can no longer turn every markdown horizontal rule in other docs into a terminology warning. (The report's claim that the table separator row is parsed was incorrect — it was already skipped.)
+- Block 6 now states the alias consequence: when Recommended rows show Skip because the topic exists under another filename, the gate says so and how to get the files anyway. (F6 from the same field report.)
+- The report's F3 (catalog-name collisions on pre-existing docs fail the run) and F5 (Update restructures curated docs) are confirmed design semantics, not fixed here; a scope policy decision is recorded separately.
+- No skill workflow, schema, or validator changes; the checker's contract gets narrower and more accurate. Four regression tests added (shadowing, hyphenated xref/naming, dash-run cells) plus a gate-text pin.
+
 ## 0.4.1
 
 - Tightened the extension install rule: on a yes, the pinned files are fetched only from the catalog `source`; if that fetch fails (offline, DNS, blocked), the skill reports the failure and continues without the extension, and never goes looking for the files anywhere else. Reason: behavioral eval row 7 (offline fixture) reproduced twice (Flint 1.1 Free, 2026-12-25) with the model extracting the payload from a local clone of the source repository after the sanctioned fetch failed, updating the lock, and proceeding — the skill taught that the SHA pins the bytes but never said where bytes may come from. The new contract test pins the wording.

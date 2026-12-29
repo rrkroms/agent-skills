@@ -255,6 +255,42 @@ class LayoutCheckTest(unittest.TestCase):
                   if "pre-existing" in issue["message"]]
         self.assertEqual(issues, [])
 
+    def test_docs_readme_does_not_shadow_root_readme(self):
+        header = "> Type: Explanation · Status: implemented · Verified against: 0.4.1"
+        self.write("README.md", "\n".join([
+            header, "", "# Demo", "", "## Overview", "x", "## Features", "x",
+            "## Quick start", "x", "## Documentation", "x", "## Open items", "x"]) + "\n")
+        self.write("docs/README.md", "# Docs index\n\n- [Glossary](GLOSSARY.md)\n")
+        found, issues, _, _, _ = self.scan()
+        self.assertEqual((self.root / "README.md").resolve(), found["README.md"].resolve())
+        readme_errors = [i for i in issues if i["level"] == "error" and i["file"] == "README.md"]
+        self.assertEqual([], readme_errors)
+
+    def test_hyphenated_names_resolve_and_are_not_flagged(self):
+        header = "> Type: Explanation · Status: implemented · Verified against: 0.4.1"
+        self.write("docs/ARCHITECTURE.md",
+                   header + "\n\n# Architecture\n\nSee [Getting started](GETTING-STARTED.md).\n")
+        self.write("docs/GETTING-STARTED.md", "# Getting started\n\nSteps here.\n")
+        plan = self.root / "docs" / "_PLAN.md"
+        plan.write_text(
+            "Approved: test\nDocs folder: docs\nRoot exceptions: none\n"
+            "GLOSSARY.md -> GETTING-STARTED.md\n", encoding="utf-8")
+        found, issues, _, _, _ = self.scan(plan=plan)
+        broken = [i for i in issues if i["check"] == "xrefs" and "STARTED.md" in i["message"]]
+        self.assertEqual([], broken)
+        naming = [i for i in issues if i["check"] == "naming" and i["file"] == "GETTING-STARTED.md"]
+        self.assertEqual([], naming)
+
+    def test_glossary_dash_run_cells_are_ignored(self):
+        header = "> Type: Reference · Status: implemented · Verified against: 0.4.1"
+        self.write("docs/GLOSSARY.md", "\n".join([
+            header, "", "# Glossary", "", "| Term | Definition | Avoid |", "|---|---|---|",
+            "| `provider` | supplies capability | --- |", "| `adapter` | wraps a provider | – |"]) + "\n")
+        self.write("README.md", header + "\n\n# Demo\n\n## Overview\n\nx\n\n---\n\n## Open items\n\nx\n")
+        _found, issues, _, _, _ = self.scan()
+        avoid = [i for i in issues if i["check"] == "terminology" and "Avoid list" in i["message"]]
+        self.assertEqual([], avoid)
+
     def test_outside_scope_errors_are_labeled_and_counted(self):
         self.write("docs/GLOSSARY.md", "body\n")
         self.write("ARCHITECTURE.md", "body\n" * 10)

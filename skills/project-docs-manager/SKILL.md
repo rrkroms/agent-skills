@@ -173,6 +173,8 @@ Open `references/audit-procedure.md` (section 5). Print exactly six blocks: (1) 
 > 3. `stop`
 >
 > (I also keep a progress checklist at `<docs folder>/_PLAN.md`; delete it when you are done.)
+>
+> If any Recommended rows show Skip because the topic already exists under another filename, add this line before your reply: "N Recommended topics already exist under other filenames and will be skipped as aliases; name them if you want them created."
 
 Then **stop**. Your message ends there. Do not write any file.
 

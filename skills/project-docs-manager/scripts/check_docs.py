@@ -113,7 +113,7 @@ EXISTING_DOCS_RE = re.compile(r"^existing_docs:\s*(.*?)\s*$", re.I)
 EXISTING_DOC_PATH_RE = re.compile(r"([A-Za-z0-9_.\-/\\]+\.md)\b")
 STACK_PLACEHOLDERS = {"", "-", "none", "none found", "undecided", "unknown", "n/a", "tbd"}
 SCOPE_CHECKS = {"header", "sections", "purity", "placeholders", "naming", "fences"}
-TOKEN_RE = re.compile(r"\b[A-Z0-9][A-Z0-9_]*\.md\b")
+TOKEN_RE = re.compile(r"\b[A-Z0-9][A-Z0-9_-]*\.md\b")
 LINK_RE = re.compile(r"\]\(([^)#\s]+\.md)(?:#[^)]*)?\)")
 DEF_OPEN = re.compile(r"<!--\s*def:(?P<id>[\w.\-]+)\s*-->")
 DEF_CLOSE = re.compile(r"<!--\s*/def\s*-->")
@@ -351,7 +351,8 @@ def glossary_avoid(lines):
             continue
         term = re.sub(r"[`*_]", "", cells[term_col]).strip()
         words = [re.sub(r"[`*_]", "", w).strip() for w in re.split(r"[;,]", cells[avoid_col])]
-        words = [w for w in words if w and w.lower() not in {"-", "—", "none", "n/a"}]
+        words = [w for w in words if w and not re.fullmatch(r"[-–—\s]+", w)
+                 and w.lower() not in {"none", "n/a"}]
         if term and words:
             pairs.append((term, words))
     return pairs
@@ -465,12 +466,18 @@ def scan(args):
         return not catalog and not plan_rows and re.fullmatch(r"[A-Z0-9_]+\.md", name) is not None
 
     found = {}
+    # README, AGENTS, and root exceptions resolve only from the root pass, so a
+    # same-named file inside the docs folder (for example an index README.md)
+    # can never shadow the root file the catalog variant is written for.
+    root_only_names = {"README.md", "AGENTS.md"} | set(root_exceptions)
     for path in sorted(docs_dir.rglob("*.md")):
         if in_skipped_dir(path, docs_dir) or path.name == "_PLAN.md":
             continue
+        if path.name in root_only_names:
+            continue
         if is_managed(path.name) and path.name not in found:
             found[path.name] = path
-    for name in sorted({"README.md", "AGENTS.md"} | root_exceptions):
+    for name in sorted(root_only_names):
         path = root / name
         if path.is_file() and is_managed(name) and name not in found:
             found[name] = path
@@ -654,7 +661,7 @@ def scan(args):
             add("error", "fences", name, 0, "unbalanced code fence (odd number of ``` lines)")
 
         # 7 naming
-        if not re.fullmatch(r"[A-Z0-9_]+\.md", name):
+        if not re.fullmatch(r"[A-Z0-9_]+\.md", name) and reverse_alias.get(name, name) not in catalog:
             add("warn", "naming", name, 0, "file names should be UPPER_SNAKE_CASE.md")
 
         # 3 xrefs
