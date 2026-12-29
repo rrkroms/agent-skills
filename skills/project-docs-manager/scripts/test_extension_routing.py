@@ -122,6 +122,24 @@ class ExtensionRoutingContractTest(unittest.TestCase):
         self.assertIn("offered, not silently skipped", self.readme)
         self.assertNotIn("To use one, check the lock", self.readme)
 
+    def test_offline_rule_names_exclusive_source(self):
+        extensions = section(self.skill, "Extensions")
+        self.assertIn(
+            "If the user is offline or the fetch fails, say so, record it, and "
+            "continue without the extension",
+            extensions,
+        )
+        self.assertIn("Do not go looking for the files anywhere else", extensions)
+        self.assertIn(
+            "the catalog `source` is the only place this skill fetches from",
+            extensions,
+        )
+        # The Step 0.0 install path names the catalog source explicitly.
+        self.assertIn(
+            "fetch every file from the catalog `source` at the pinned ref",
+            self.skill,
+        )
+
     def test_final_report_requires_extension_line(self):
         self.assertIn("### Extensions", self.verification)
         self.assertIn("None matched", self.verification)
